@@ -30,6 +30,8 @@ struct DemoState {
     tick: f32,
     video: VideoPlayer,
     sample_png_bytes: Vec<u8>,
+    png_version: u64,
+    png_label: String,
     page: usize,
     step: usize,
     rating: usize,
@@ -86,8 +88,11 @@ impl Default for DemoState {
             spark_data: (0..40).map(|i| 0.5 + 0.30 * (i as f32 * 0.25).sin()).collect(),
             bars: vec![0.45, 0.72, 0.58, 0.92, 0.66, 0.84, 0.52, 0.76],
             tick: 0.0,
-            video: VideoPlayer::demo_clip("studio_demo", 384, 216),
-            sample_png_bytes: build_sample_png(),
+            video: VideoPlayer::from_video_file("assets/sample.mp4", 384)
+                .unwrap_or_else(|| VideoPlayer::demo_clip("studio_demo", 384, 216)),
+            sample_png_bytes: include_bytes!("../assets/sample.png").to_vec(),
+            png_version: 1,
+            png_label: String::from("assets/sample.png"),
             page: 0,
             step: 1,
             rating: 4,
@@ -121,35 +126,6 @@ impl Default for DemoState {
     }
 }
 
-/// Generates an in-memory PNG (clean monochrome studio checker/aperture graphic)
-/// and encodes it as real PNG bytes so the showcase decodes a genuine PNG via `image`.
-fn build_sample_png() -> Vec<u8> {
-    let w = 256u32;
-    let h = 144u32;
-    let mut img = image::RgbaImage::new(w, h);
-    for y in 0..h {
-        for x in 0..w {
-            let u = x as f32 / w as f32 - 0.5;
-            let v = y as f32 / h as f32 - 0.5;
-            let aspect = w as f32 / h as f32;
-            let d = ((u * aspect).powi(2) + v.powi(2)).sqrt();
-            let checker = ((x / 16) + (y / 16)) % 2 == 0;
-            let mut luma: f32 = if checker { 0.16 } else { 0.21 };
-            if d < 0.30 {
-                luma = 0.72 - d * 1.4;
-            } else if (d - 0.36).abs() < 0.012 {
-                luma = 0.85;
-            }
-            let c = (luma.clamp(0.0, 1.0) * 255.0) as u8;
-            img.put_pixel(x, y, image::Rgba([c, c, c, 255]));
-        }
-    }
-    let mut buf = Vec::new();
-    let mut cursor = std::io::Cursor::new(&mut buf);
-    let _ = img.write_to(&mut cursor, image::ImageFormat::Png);
-    buf
-}
-
 fn main() {
     let mut state = DemoState::default();
     let args: Vec<String> = std::env::args().collect();
@@ -172,6 +148,51 @@ fn main() {
     };
 
     let res = rainbowui::run(cfg, move |ctx| {
+        // Live drag-and-drop loader for real PNG/JPG/WebP images & MP4/MKV/WebM/GIF videos!
+        if !ctx.dropped_files.is_empty() {
+            let dropped = ctx.dropped_files.clone();
+            for path in dropped {
+                let ext = path
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .map(|s| s.to_ascii_lowercase())
+                    .unwrap_or_default();
+                let name = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("file")
+                    .to_string();
+                match ext.as_str() {
+                    "png" | "jpg" | "jpeg" | "webp" | "bmp" => {
+                        if let Ok(bytes) = std::fs::read(&path) {
+                            state.sample_png_bytes = bytes;
+                            state.png_version += 1;
+                            state.png_label = name.clone();
+                            state.tab_idx = 1;
+                            ctx.push_toast("Image Loaded", name, ctx.theme.success);
+                        }
+                    }
+                    "gif" => {
+                        if let Some(vp) = VideoPlayer::from_gif_file(&path, 384) {
+                            state.video = vp;
+                            state.tab_idx = 1;
+                            ctx.push_toast("GIF Loaded", name, ctx.theme.success);
+                        }
+                    }
+                    "mp4" | "mkv" | "webm" | "mov" | "avi" => {
+                        if let Some(vp) = VideoPlayer::from_video_file(&path, 384) {
+                            state.video = vp;
+                            state.tab_idx = 1;
+                            ctx.push_toast("Video Loaded", name, ctx.theme.success);
+                        } else {
+                            ctx.push_toast("Video Error", "ffmpeg could not decode file", ctx.theme.danger);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+
         if state.auto_telemetry {
             // Update bars & progress continuously every frame for silky native-Hz motion!
             let t = ctx.anim.time as f32;
@@ -388,15 +409,22 @@ fn main() {
                         });
 
                         widgets::card(ui, "png_card", |ui| {
-                            widgets::label(ui, "PNG Image (decoded via image crate)");
-                            let png_id = rainbowui::Id::new("sample_png");
+                            let hdr = format!("PNG Image ({})", state.png_label);
+                            widgets::label(ui, &hdr);
+                            let png_id = rainbowui::Id::new("sample_png").with_index(state.png_version as usize);
                             if let Some(h) = ui.media.load_image_bytes(png_id, &state.sample_png_bytes, 512) {
                                 let w = ui.layout().available_width();
                                 widgets::image_view(ui, h, Vec2::new(w, w * 9.0 / 16.0), 8.0);
                             }
+                            widgets::caption(ui, "Drag & drop any PNG, JPG, WebP, GIF, or MP4 onto this window.");
                         });
 
-                        widgets::label(ui, "Interactive Video Player (GIF / Stream / Demo)");
+                        let vid_hdr = if state.video.is_real_video() {
+                            format!("Real Video Player ({})", state.video.title)
+                        } else {
+                            String::from("Video Player (Demo Fallback)")
+                        };
+                        widgets::label(ui, &vid_hdr);
                         widgets::video_player(ui, &mut state.video, 178.0);
                     }
                     2 => {

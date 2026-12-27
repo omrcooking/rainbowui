@@ -374,6 +374,9 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for RainbowApp<F> {
 
         match event {
             WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::DroppedFile(path) => {
+                self.ctx.dropped_files.push(path);
+            }
             WindowEvent::Resized(new_size) => {
                 if new_size.width > 0 && new_size.height > 0 {
                     if let Some(backend) = self.backend.as_mut() {

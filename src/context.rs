@@ -96,6 +96,8 @@ pub struct Context {
     /// Optional live override for the outer OS application window corner radius in pixels.
     /// When `Some(r)`, `rainbowui::run` updates the native window corners dynamically (0 = square).
     pub app_window_radius: Option<f32>,
+    /// Files dragged and dropped onto the application window this frame (images, videos, etc.).
+    pub dropped_files: Vec<std::path::PathBuf>,
     /// Scoped per-widget style/margin/padding/color override stack.
     pub style_stack: StyleStack,
     /// Real-time performance & culling telemetry updated every frame.
@@ -143,6 +145,7 @@ impl Context {
             title_bar_height: 0.0,
             title_bar_status: String::new(),
             app_window_radius: None,
+            dropped_files: Vec::new(),
             style_stack: StyleStack::new(),
             stats: FrameStats::default(),
             frame_start_instant: None,
@@ -197,6 +200,7 @@ impl Context {
         if self.input.is_released(MouseButton::Left) {
             self.active_id = Id::NONE;
         }
+        self.dropped_files.clear();
         self.input.end_frame();
 
         let frame_ms = self

@@ -350,3 +350,24 @@ fn modal_blocks_background_clicks_and_allows_inner_controls() {
     assert!(!bg_clicked, "Background button behind modal must never be clickable!");
     assert!(!inner_clicked);
 }
+
+#[test]
+fn real_sample_png_and_mp4_assets_decode() {
+    let mut atlas = rainbowui::MediaAtlas::new();
+    let png_bytes = include_bytes!("../assets/sample.png");
+    let handle = atlas
+        .load_image_bytes(Id::new("real_png_test"), png_bytes, 512)
+        .expect("real assets/sample.png must decode cleanly");
+    assert!(handle.is_valid());
+    assert!(handle.w >= 200 && handle.h >= 100);
+
+    // If ffmpeg/ffprobe is installed locally, verify real H.264 MP4 decoding!
+    if let Some(mut vp) = rainbowui::VideoPlayer::from_video_file("assets/sample.mp4", 384) {
+        assert!(vp.is_real_video());
+        assert!(vp.duration_secs > 1.0);
+        // Wait briefly for the background ffmpeg decoder thread to deliver frame 1
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        let frame_h = vp.tick_and_upload(0.05, &mut atlas);
+        assert!(frame_h.is_some(), "Expected first decoded MP4 frame from ffmpeg");
+    }
+}

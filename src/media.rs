@@ -294,7 +294,7 @@ pub struct VideoFrame {
     pub duration_secs: f32,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct VideoPlayer {
     pub id: Id,
     pub width: u32,
@@ -311,9 +311,27 @@ pub struct VideoPlayer {
     live_rgba: Vec<u8>,
     last_uploaded_frame: Option<usize>,
     procedural_accum: f32,
+    stream_path: Option<std::path::PathBuf>,
+    stream_fps: f32,
+    stream_rx: Option<std::sync::mpsc::Receiver<Vec<u8>>>,
+    stream_stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    stream_accum: f32,
+}
+
+impl Drop for VideoPlayer {
+    fn drop(&mut self) {
+        self.stop_stream();
+    }
 }
 
 impl VideoPlayer {
+    fn stop_stream(&mut self) {
+        if let Some(flag) = self.stream_stop.take() {
+            flag.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        self.stream_rx = None;
+    }
+
     pub fn new_stream(title: impl Into<String>, width: u32, height: u32) -> Self {
         let t = title.into();
         let w = width.max(1);
@@ -334,7 +352,158 @@ impl VideoPlayer {
             live_rgba: vec![0u8; (w * h * 4) as usize],
             last_uploaded_frame: None,
             procedural_accum: 0.0,
+            stream_path: None,
+            stream_fps: 24.0,
+            stream_rx: None,
+            stream_stop: None,
+            stream_accum: 0.0,
         }
+    }
+
+    /// Opens ANY real video file (`.mp4`, `.mkv`, `.webm`, `.mov`, `.avi`, `.gif`)
+    /// using `ffprobe` + a background `ffmpeg` raw RGBA decoder thread.
+    /// Returns `None` gracefully if `ffmpeg`/`ffprobe` are not installed or the file is invalid.
+    pub fn from_video_file(path: impl AsRef<Path>, max_dim: u32) -> Option<Self> {
+        let p = path.as_ref().to_path_buf();
+        if !p.exists() {
+            return None;
+        }
+        let max_dim = max_dim.clamp(64, 1024);
+
+        // Probe native resolution, frame rate, and duration via ffprobe
+        let probe = std::process::Command::new("ffprobe")
+            .args([
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=width,height,r_frame_rate:format=duration",
+                "-of",
+                "default=noprint_wrappers=1:nokey=1",
+            ])
+            .arg(&p)
+            .output()
+            .ok()?;
+        if !probe.status.success() {
+            return None;
+        }
+        let txt = String::from_utf8_lossy(&probe.stdout);
+        let mut lines = txt.lines().map(str::trim).filter(|l| !l.is_empty());
+        let src_w: u32 = lines.next()?.parse().ok()?;
+        let src_h: u32 = lines.next()?.parse().ok()?;
+        let fps_raw = lines.next().unwrap_or("24/1");
+        let fps = if let Some((n, d)) = fps_raw.split_once('/') {
+            let num: f32 = n.parse().unwrap_or(24.0);
+            let den: f32 = d.parse::<f32>().unwrap_or(1.0).max(1.0);
+            (num / den).clamp(1.0, 60.0)
+        } else {
+            fps_raw.parse::<f32>().unwrap_or(24.0).clamp(1.0, 60.0)
+        };
+        let duration: f32 = lines
+            .next()
+            .and_then(|s| s.parse::<f32>().ok())
+            .unwrap_or(0.0)
+            .max(0.0);
+
+        // Fit inside max_dim while preserving aspect ratio (even dimensions)
+        let scale = (max_dim as f32 / src_w.max(src_h).max(1) as f32).min(1.0);
+        let out_w = ((src_w as f32 * scale).round() as u32).max(2) & !1;
+        let out_h = ((src_h as f32 * scale).round() as u32).max(2) & !1;
+
+        let name = p
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("video")
+            .to_string();
+        let mut vp = Self::new_stream(name, out_w, out_h);
+        vp.duration_secs = duration;
+        vp.stream_path = Some(p);
+        vp.stream_fps = fps;
+        vp.start_stream_at(0.0);
+        Some(vp)
+    }
+
+    fn start_stream_at(&mut self, start_secs: f32) {
+        self.stop_stream();
+        let Some(path) = self.stream_path.clone() else {
+            return;
+        };
+        let w = self.width;
+        let h = self.height;
+        let frame_bytes = (w * h * 4) as usize;
+        let looping = self.looping;
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop_bg = stop.clone();
+        let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(4);
+
+        self.stream_stop = Some(stop);
+        self.stream_rx = Some(rx);
+        self.stream_accum = 0.0;
+
+        std::thread::spawn(move || {
+            use std::io::Read;
+            use std::process::{Command, Stdio};
+
+            let mut seek = start_secs.max(0.0);
+            loop {
+                if stop_bg.load(std::sync::atomic::Ordering::Relaxed) {
+                    break;
+                }
+                let mut cmd = Command::new("ffmpeg");
+                cmd.args(["-v", "error"]);
+                if seek > 0.05 {
+                    cmd.args(["-ss", &format!("{seek:.3}")]);
+                }
+                let mut child = match cmd
+                    .arg("-i")
+                    .arg(&path)
+                    .args([
+                        "-an",
+                        "-vf",
+                        &format!("scale={w}:{h}"),
+                        "-pix_fmt",
+                        "rgba",
+                        "-f",
+                        "rawvideo",
+                        "pipe:1",
+                    ])
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::null())
+                    .spawn()
+                {
+                    Ok(c) => c,
+                    Err(_) => break,
+                };
+
+                if let Some(mut stdout) = child.stdout.take() {
+                    loop {
+                        if stop_bg.load(std::sync::atomic::Ordering::Relaxed) {
+                            break;
+                        }
+                        let mut buf = vec![0u8; frame_bytes];
+                        if stdout.read_exact(&mut buf).is_err() {
+                            break;
+                        }
+                        if tx.send(buf).is_err() {
+                            let _ = child.kill();
+                            let _ = child.wait();
+                            return;
+                        }
+                    }
+                }
+                let _ = child.kill();
+                let _ = child.wait();
+                if !looping || stop_bg.load(std::sync::atomic::Ordering::Relaxed) {
+                    break;
+                }
+                seek = 0.0;
+            }
+        });
+    }
+
+    pub fn is_real_video(&self) -> bool {
+        self.stream_path.is_some() || !self.frames.is_empty()
     }
 
     pub fn demo_clip(title: impl Into<String>, width: u32, height: u32) -> Self {
@@ -417,6 +586,42 @@ impl VideoPlayer {
             }
         }
 
+        if self.stream_rx.is_some() {
+            let frame_dt = 1.0 / (self.stream_fps.max(1.0) * self.speed.clamp(0.1, 4.0));
+            if self.playing {
+                self.stream_accum += dt.max(0.0);
+                if self.last_uploaded_frame.is_none() || self.stream_accum >= frame_dt {
+                    if let Some(rx) = &self.stream_rx {
+                        if let Ok(frame) = rx.try_recv() {
+                            self.stream_accum = (self.stream_accum - frame_dt).max(0.0);
+                            self.live_rgba = frame;
+                            self.last_uploaded_frame = Some(0);
+                            return atlas.upload_rgba(
+                                self.id,
+                                self.width,
+                                self.height,
+                                &self.live_rgba,
+                            );
+                        }
+                    }
+                }
+            } else if self.last_uploaded_frame.is_none() {
+                if let Some(rx) = &self.stream_rx {
+                    if let Ok(frame) = rx.try_recv() {
+                        self.live_rgba = frame;
+                        self.last_uploaded_frame = Some(0);
+                        return atlas.upload_rgba(
+                            self.id,
+                            self.width,
+                            self.height,
+                            &self.live_rgba,
+                        );
+                    }
+                }
+            }
+            return atlas.get(self.id);
+        }
+
         if self.procedural_demo {
             self.procedural_accum += dt;
             if self.last_uploaded_frame.is_none() || (self.playing && self.procedural_accum >= (1.0 / 24.0)) {
@@ -459,8 +664,12 @@ impl VideoPlayer {
     }
 
     pub fn seek(&mut self, seconds: f32) {
-        self.position_secs = seconds.clamp(0.0, self.duration_secs.max(0.0));
+        let clamped = seconds.clamp(0.0, self.duration_secs.max(0.0));
+        self.position_secs = clamped;
         self.last_uploaded_frame = None;
+        if self.stream_path.is_some() {
+            self.start_stream_at(clamped);
+        }
     }
 
     pub fn format_time(secs: f32) -> String {
