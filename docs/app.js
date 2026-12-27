@@ -191,15 +191,32 @@
   }
 
   function updateSectionOnScroll() {
-    const marker = window.scrollY + window.innerHeight * 0.32;
+    const scrollBottom = window.scrollY + window.innerHeight;
+    const docHeight = document.documentElement.scrollHeight;
     let current = sections[0];
-    for (const sec of sections) {
-      if (sec.offsetTop <= marker) {
-        current = sec;
+    if (docHeight > 0 && scrollBottom >= docHeight - 6) {
+      current = sections[sections.length - 1];
+    } else {
+      const marker = window.scrollY + window.innerHeight * 0.32;
+      for (const sec of sections) {
+        if (sec.offsetTop <= marker) {
+          current = sec;
+        }
       }
     }
     activateSection(current);
   }
+
+  // Clicking a vertical rail segment or sidebar link immediately highlights its color
+  [...railSegs, ...navLinks].forEach((link) => {
+    link.addEventListener("click", () => {
+      const targetId = (link.getAttribute("href") || "").replace("#", "");
+      const targetSec = sections.find((s) => s.id === targetId);
+      if (targetSec) {
+        activateSection(targetSec);
+      }
+    });
+  });
 
   let scrollTick = false;
   window.addEventListener(
