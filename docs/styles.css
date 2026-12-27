@@ -799,11 +799,13 @@ input[type="range"] {
 
 .otp-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
 .otp-row input {
+  width: 100%;
+  min-width: 0;
   height: 36px;
   text-align: center;
   font-size: 15px;
