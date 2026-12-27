@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="maxyui logo">
+  <defs>
+    <clipPath id="maxy-round">
+      <rect x="4" y="4" width="56" height="56" rx="14" ry="14" />
+    </clipPath>
+    <linearGradient id="maxy-sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28" />
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.02" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#111214" />
+  <g clip-path="url(#maxy-round)">
+    <rect x="4" y="4"      width="56" height="9.4" fill="#f97316" />
+    <rect x="4" y="13.33"  width="56" height="9.4" fill="#fbbf24" />
+    <rect x="4" y="22.66"  width="56" height="9.4" fill="#34d399" />
+    <rect x="4" y="32"     width="56" height="9.4" fill="#06b6d4" />
+    <rect x="4" y="41.33"  width="56" height="9.4" fill="#0ea5e9" />
+    <rect x="4" y="50.66"  width="56" height="9.4" fill="#fb7185" />
+    <rect x="4" y="4"      width="56" height="56"  fill="url(#maxy-sheen)" />
+    <!-- Subtle crisp inner glass hairline -->
+    <rect x="5" y="5" width="54" height="54" rx="13" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="1.5" />
+  </g>
+</svg>

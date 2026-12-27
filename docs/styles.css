@@ -180,9 +180,24 @@ html[data-glass="on"] .topbar {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.02em;
+}
+
+.brand-logo {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.brand:hover .brand-logo {
+  transform: scale(1.08);
 }
 
 .ver {

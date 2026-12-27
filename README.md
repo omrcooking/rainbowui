@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="logo.svg" width="56" height="56" alt="maxyui logo" />
+</p>
+
 # maxyui
 
 Immediate-mode (ImGui-style) Rust UI engine with analytical spring animations, clean neutral matte themes, toggleable optical **Liquid Glass**, crisp Semibold typography, SVG/PNG/Video media atlas, borderless custom title bar, and a C-ABI DLL (`maxyui.dll` / `libmaxyui.so`).
