@@ -139,7 +139,7 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
-/* 6-band smooth optical prism spectrum stripe gliding horizontally under topbar */
+/* 4 distinct color horizontal spectrum stripe gliding smoothly under topbar */
 .topbar::after {
   content: "";
   position: absolute;
@@ -149,13 +149,11 @@ button {
   height: 3px;
   background: linear-gradient(
     to right,
-    #f97316,
-    #fbbf24,
-    #34d399,
-    #06b6d4,
+    #ef4444,
+    #f59e0b,
+    #10b981,
     #0ea5e9,
-    #fb7185,
-    #f97316
+    #ef4444
   );
   background-size: 200% 100%;
   animation: maxy-spectrum-slide 8s linear infinite;
@@ -434,17 +432,17 @@ h1 {
   background-size: 40px 40px;
 }
 
-/* Horizontal 6-band flowing optical spectrum behind the draggable glass window */
+/* Horizontal 4-band flowing spectrum behind the draggable glass window */
 .stage-rainbow {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  height: 156px;
+  height: 152px;
   display: grid;
-  grid-template-rows: repeat(6, 1fr);
+  grid-template-rows: repeat(4, 1fr);
   transform: translateY(-50%);
-  opacity: 0.72;
+  opacity: 0.78;
   pointer-events: none;
   overflow: hidden;
 }
@@ -456,28 +454,20 @@ h1 {
 }
 
 .stage-rainbow span:nth-child(1) {
-  background-image: linear-gradient(to right, #f97316, #fb923c, #fbbf24, #f97316);
+  background-image: linear-gradient(to right, #ef4444, #f87171, #ef4444);
   animation-duration: 9s;
 }
 .stage-rainbow span:nth-child(2) {
-  background-image: linear-gradient(to right, #fbbf24, #fde047, #34d399, #fbbf24);
-  animation-duration: 12s;
+  background-image: linear-gradient(to right, #f59e0b, #fbbf24, #f59e0b);
+  animation-duration: 11.5s;
 }
 .stage-rainbow span:nth-child(3) {
-  background-image: linear-gradient(to right, #34d399, #2dd4bf, #06b6d4, #34d399);
-  animation-duration: 10.5s;
+  background-image: linear-gradient(to right, #10b981, #34d399, #10b981);
+  animation-duration: 10s;
 }
 .stage-rainbow span:nth-child(4) {
-  background-image: linear-gradient(to right, #06b6d4, #38bdf8, #0ea5e9, #06b6d4);
-  animation-duration: 13s;
-}
-.stage-rainbow span:nth-child(5) {
-  background-image: linear-gradient(to right, #0ea5e9, #60a5fa, #fb7185, #0ea5e9);
-  animation-duration: 11s;
-}
-.stage-rainbow span:nth-child(6) {
-  background-image: linear-gradient(to right, #fb7185, #f43f5e, #f97316, #fb7185);
-  animation-duration: 9.5s;
+  background-image: linear-gradient(to right, #0ea5e9, #38bdf8, #0ea5e9);
+  animation-duration: 12.5s;
 }
 
 @keyframes maxy-band-flow {
