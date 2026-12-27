@@ -139,7 +139,7 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
-/* 6-band smooth optical prism spectrum stripe under topbar (distinct from any brand palette) */
+/* 6-band smooth optical prism spectrum stripe gliding horizontally under topbar */
 .topbar::after {
   content: "";
   position: absolute;
@@ -154,9 +154,17 @@ button {
     #34d399,
     #06b6d4,
     #0ea5e9,
-    #fb7185
+    #fb7185,
+    #f97316
   );
+  background-size: 200% 100%;
+  animation: maxy-spectrum-slide 8s linear infinite;
   pointer-events: none;
+}
+
+@keyframes maxy-spectrum-slide {
+  from { background-position: 0% 0; }
+  to   { background-position: -200% 0; }
 }
 
 html[data-glass="on"] .topbar {
@@ -411,26 +419,56 @@ h1 {
   background-size: 40px 40px;
 }
 
-/* 6-band diagonal optical spectrum visible behind the draggable glass window */
+/* Horizontal 6-band flowing optical spectrum behind the draggable glass window */
 .stage-rainbow {
   position: absolute;
-  left: -10%;
-  right: -10%;
+  left: 0;
+  right: 0;
   top: 50%;
-  height: 168px;
+  height: 156px;
   display: grid;
   grid-template-rows: repeat(6, 1fr);
-  transform: translateY(-50%) rotate(-14deg);
+  transform: translateY(-50%);
   opacity: 0.72;
   pointer-events: none;
+  overflow: hidden;
 }
 
-.stage-rainbow span:nth-child(1) { background: #f97316; }
-.stage-rainbow span:nth-child(2) { background: #fbbf24; }
-.stage-rainbow span:nth-child(3) { background: #34d399; }
-.stage-rainbow span:nth-child(4) { background: #06b6d4; }
-.stage-rainbow span:nth-child(5) { background: #0ea5e9; }
-.stage-rainbow span:nth-child(6) { background: #fb7185; }
+.stage-rainbow span {
+  background-size: 200% 100%;
+  animation: maxy-band-flow 10s linear infinite;
+  will-change: background-position;
+}
+
+.stage-rainbow span:nth-child(1) {
+  background-image: linear-gradient(to right, #f97316, #fb923c, #fbbf24, #f97316);
+  animation-duration: 9s;
+}
+.stage-rainbow span:nth-child(2) {
+  background-image: linear-gradient(to right, #fbbf24, #fde047, #34d399, #fbbf24);
+  animation-duration: 12s;
+}
+.stage-rainbow span:nth-child(3) {
+  background-image: linear-gradient(to right, #34d399, #2dd4bf, #06b6d4, #34d399);
+  animation-duration: 10.5s;
+}
+.stage-rainbow span:nth-child(4) {
+  background-image: linear-gradient(to right, #06b6d4, #38bdf8, #0ea5e9, #06b6d4);
+  animation-duration: 13s;
+}
+.stage-rainbow span:nth-child(5) {
+  background-image: linear-gradient(to right, #0ea5e9, #60a5fa, #fb7185, #0ea5e9);
+  animation-duration: 11s;
+}
+.stage-rainbow span:nth-child(6) {
+  background-image: linear-gradient(to right, #fb7185, #f43f5e, #f97316, #fb7185);
+  animation-duration: 9.5s;
+}
+
+@keyframes maxy-band-flow {
+  from { background-position: 0% 0; }
+  to   { background-position: -200% 0; }
+}
 
 html[data-theme="paper"] .stage-rainbow {
   opacity: 0.62;
@@ -1113,5 +1151,6 @@ pre {
   }
   *, *::before, *::after {
     transition: none !important;
+    animation: none !important;
   }
 }
