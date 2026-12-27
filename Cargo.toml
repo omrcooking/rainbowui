@@ -1,0 +1,45 @@
+[package]
+name = "maxyui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Immediate-mode Rust UI engine with analytical spring animations, toggleable Liquid Glass, SVG/PNG/Video media atlas, and C-ABI DLL support powered by siftx12 (DX12) and siftvulkan (Vulkan)."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/omrcooking/maxyui"
+documentation = "https://docs.rs/maxyui"
+readme = "README.md"
+keywords = ["gui", "imgui", "ui", "directx12", "vulkan"]
+categories = ["gui", "rendering::graphics-api", "graphics"]
+exclude = ["/target", ".github/", "*.log", "*.pdb"]
+build = "build.rs"
+
+[lib]
+name = "maxyui"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = []
+
+[dependencies]
+bytemuck = { version = "1.25.2", features = ["derive"] }
+fontdue = "0.9.5"
+image = { version = "0.25.6", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+raw-window-handle = "0.6.2"
+resvg = "0.45.1"
+winit = "0.30.13"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+siftx12 = "0.2.0"
+windows = { version = "0.62.2", default-features = false, features = [
+    "std",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+] }
+
+[target.'cfg(any(target_os = "windows", target_os = "linux"))'.dependencies]
+siftvulkan = "0.1.0"
+
+[dev-dependencies]
