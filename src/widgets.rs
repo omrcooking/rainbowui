@@ -207,8 +207,8 @@ pub fn window(
         let inner = Rect::new(
             win_rect.x + pad.left,
             win_rect.y + title_h + 10.0,
-            (win_rect.w - pad.horizontal()).max(20.0),
-            (win_rect.h - title_h - 18.0).max(0.0),
+            (win_rect.w - pad.horizontal() - 6.0).max(20.0),
+            (win_rect.h - title_h - pad.bottom.max(20.0)).max(0.0),
         );
         ctx.draw.push_clip(inner);
         ctx.push_id(title);
@@ -228,48 +228,79 @@ pub fn window(
 
         let finished = ctx.layout_stack.pop().expect("pushed above");
         let content_h = finished.content_height();
-        let max_scroll = (content_h - inner.h + 14.0).max(0.0);
+        let max_scroll = (content_h - inner.h + 16.0).max(0.0);
 
         let mut scroll_target = ctx.anim.get_float(scroll_target_id, 0.0);
-        if inner.contains(ctx.input.mouse_pos) && ctx.open_popup.is_none() {
+        if inner.contains(ctx.input.mouse_pos) && ctx.open_popup.is_none() && !ctx.modal_blocking {
             if ctx.input.scroll_delta.y.abs() > 0.01 {
                 scroll_target -= ctx.input.scroll_delta.y * 38.0;
             }
         }
+
+        // Interactive draggable scrollbar track (strictly inset above resize grip)
+        let track_top = win_rect.y + title_h + 10.0;
+        let track_h = (win_rect.h - title_h - 34.0).max(24.0);
+        let track_x = win_rect.right() - 10.0;
+        let sb_id = id.with("__sb_drag");
+        let mut dragging_sb = false;
+        if max_scroll > 2.0 {
+            let track_hit = Rect::new(track_x - 5.0, track_top, 14.0, track_h);
+            let sb_resp = ctx.interact(sb_id, track_hit, true);
+            if sb_resp.held {
+                dragging_sb = true;
+                let ratio = (inner.h / content_h).clamp(0.14, 1.0);
+                let thumb_h = (track_h * ratio).max(26.0);
+                let usable = (track_h - thumb_h).max(1.0);
+                let frac = ((ctx.input.mouse_pos.y - track_top - thumb_h * 0.5) / usable).clamp(0.0, 1.0);
+                scroll_target = frac * max_scroll;
+            }
+        }
+
         scroll_target = scroll_target.clamp(0.0, max_scroll);
         ctx.anim.set_float(scroll_target_id, scroll_target);
-        let smooth_scroll = ctx
-            .anim
-            .spring(scroll_id, scroll_target, SpringConfig::FLUID);
+        let smooth_scroll = if dragging_sb {
+            ctx.anim.set_float(scroll_id, scroll_target);
+            scroll_target
+        } else {
+            ctx.anim
+                .spring(scroll_id, scroll_target, SpringConfig::FLUID)
+        };
         ctx.anim.set_float(scroll_id, smooth_scroll.clamp(0.0, max_scroll));
 
         ctx.pop_id();
         ctx.draw.pop_clip();
 
-        // Auto-fading sleek glass scrollbar
+        // Auto-fading sleek theme-aware scrollbar with subtle track
         if max_scroll > 2.0 {
-            let show_bar = inner.contains(ctx.input.mouse_pos)
+            let show_bar = dragging_sb
+                || win_rect.contains(ctx.input.mouse_pos)
                 || (scroll_target - smooth_scroll).abs() > 1.0;
             let bar_alpha = ctx
                 .anim
                 .animate_bool(id.with("__sb_a"), show_bar, 10.0)
-                * 0.65
+                .max(0.28)
                 * intro_alpha;
-            if bar_alpha > 0.02 {
-                let track_h = inner.h;
-                let ratio = (inner.h / content_h).clamp(0.12, 1.0);
-                let thumb_h = (track_h * ratio).max(24.0);
-                let frac = (smooth_scroll / max_scroll).clamp(0.0, 1.0);
-                let thumb_y = inner.y + frac * (track_h - thumb_h);
-                let thumb = Rect::new(win_rect.right() - 8.0, thumb_y, 3.5, thumb_h);
-                ctx.draw
-                    .add_rect_filled(thumb, 2.0, Color::rgba(1.0, 1.0, 1.0, bar_alpha));
-            }
+            let ratio = (inner.h / content_h).clamp(0.14, 1.0);
+            let thumb_h = (track_h * ratio).max(26.0);
+            let frac = (smooth_scroll / max_scroll).clamp(0.0, 1.0);
+            let thumb_y = track_top + frac * (track_h - thumb_h);
+            let track_rect = Rect::new(track_x, track_top, 4.0, track_h);
+            let thumb_rect = Rect::new(track_x, thumb_y, 4.0, thumb_h);
+            ctx.draw
+                .add_rect_filled(track_rect, 2.0, ctx.theme.border_solid.mul_alpha(0.45 * bar_alpha));
+            ctx.draw.add_rect_filled(
+                thumb_rect,
+                2.0,
+                ctx.theme
+                    .text_muted
+                    .lerp(ctx.theme.text_primary, if dragging_sb { 0.7 } else { 0.2 })
+                    .mul_alpha(0.85 * bar_alpha),
+            );
         }
 
         // Subtle resize grip arc
         let g = Vec2::new(win_rect.right() - 8.0, win_rect.bottom() - 8.0);
-        let gc = Color::rgba(1.0, 1.0, 1.0, 0.22 * intro_alpha);
+        let gc = ctx.theme.text_muted.mul_alpha(0.45 * intro_alpha);
         ctx.draw
             .add_line(Vec2::new(g.x - 5.0, g.y), Vec2::new(g.x, g.y - 5.0), 1.3, gc);
         ctx.draw
@@ -485,6 +516,35 @@ pub fn label_colored(ctx: &mut Context, text: &str, color: Color) {
     };
     let rect = ctx.allocate(Vec2::new(w, th.max(size * 1.2)));
     ctx.draw.add_text(&mut ctx.font, rect.min(), size, color, text);
+}
+
+/// Word-wrapped paragraph text so long sentences never clip at container edges.
+pub fn label_wrapped(ctx: &mut Context, text: &str, color: Color) {
+    let size = ctx.theme.font_size;
+    let max_w = ctx.layout().available_width().max(60.0);
+    let line_h = ctx.font.line_height(size).max(size * 1.28);
+    let mut lines: Vec<String> = Vec::new();
+    for para in text.split('\n') {
+        let mut cur = String::new();
+        for word in para.split_whitespace() {
+            let candidate = if cur.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{cur} {word}")
+            };
+            if ctx.font.measure_text(&candidate, size).0 <= max_w || cur.is_empty() {
+                cur = candidate;
+            } else {
+                lines.push(cur);
+                cur = word.to_owned();
+            }
+        }
+        lines.push(cur);
+    }
+    for line in lines {
+        let rect = ctx.allocate(Vec2::new(0.0, line_h));
+        ctx.draw.add_text(&mut ctx.font, rect.min(), size, color, &line);
+    }
 }
 
 pub fn caption(ctx: &mut Context, text: &str) {
@@ -1385,23 +1445,28 @@ pub fn combo_box(ctx: &mut Context, label: &str, items: &[&str], selected: &mut 
         let prev_layer = ctx.draw.current_layer();
         ctx.draw.set_layer(1);
         let item_h = 32.0;
-        let pop_h = items.len() as f32 * item_h + 10.0;
-        let pop_rect = Rect::new(
-            btn.x,
-            btn.bottom() + 6.0 - (1.0 - open_anim.clamp(0.0, 1.0)) * 10.0,
-            btn.w,
-            pop_h * open_anim.clamp(0.0, 1.05),
-        );
+        let full_pop_h = items.len() as f32 * item_h + 10.0;
+        let open_above = btn.bottom() + 6.0 + full_pop_h > ctx.viewport.bottom() - 8.0
+            && btn.y - 6.0 - full_pop_h >= 8.0;
+        let cur_h = full_pop_h * open_anim.clamp(0.0, 1.05);
+        let pop_y = if open_above {
+            btn.y - 6.0 - cur_h + (1.0 - open_anim.clamp(0.0, 1.0)) * 8.0
+        } else {
+            btn.bottom() + 6.0 - (1.0 - open_anim.clamp(0.0, 1.0)) * 8.0
+        };
+        let pop_rect = Rect::new(btn.x, pop_y, btn.w, cur_h);
+        // Escape the enclosing window's scroll clip so the dropdown renders cleanly on top!
+        ctx.draw.push_clip_unclipped(ctx.viewport);
         ctx.draw.add_surface(
             pop_rect,
-            10.0,
+            ctx.theme.rounding_control + 2.0,
             ctx.theme.glass_enabled,
             &ctx.theme.popup_glass,
             ctx.theme.popup_solid,
             ctx.theme.border_solid,
             open_anim.clamp(0.0, 1.0),
         );
-        ctx.draw.push_clip(pop_rect);
+        ctx.draw.push_clip_unclipped(pop_rect);
 
         for (i, item) in items.iter().enumerate() {
             let ir = Rect::new(pop_rect.x + 5.0, pop_rect.y + 5.0 + i as f32 * item_h, pop_rect.w - 10.0, item_h);
@@ -1427,6 +1492,7 @@ pub fn combo_box(ctx: &mut Context, label: &str, items: &[&str], selected: &mut 
                 changed = true;
             }
         }
+        ctx.draw.pop_clip();
         ctx.draw.pop_clip();
         ctx.draw.set_layer(prev_layer);
 
@@ -1615,6 +1681,15 @@ pub fn modal(
     body: impl FnOnce(&mut Context),
 ) {
     let id = ctx.make_id(title);
+    // Persist modal blocker for the next frame so background windows cannot receive clicks/scrolls!
+    if *open {
+        ctx.modal_blocking = true;
+        ctx.open_popup = Some(id);
+    } else if ctx.open_popup == Some(id) {
+        ctx.modal_blocking = false;
+        ctx.open_popup = None;
+    }
+
     let anim = ctx
         .anim
         .spring(id.with("__modal"), if *open { 1.0 } else { 0.0 }, SpringConfig::BOUNCY);
@@ -1627,13 +1702,24 @@ pub fn modal(
     let prev_layer = ctx.draw.current_layer();
     ctx.draw.set_layer(1);
 
-    // Dim backdrop
+    // Dim backdrop (consumes outside clicks & Escape closes modal)
     ctx.draw
-        .add_rect_filled(ctx.viewport, 0.0, Color::rgba(0.0, 0.02, 0.06, 0.45 * alpha));
+        .add_rect_filled(ctx.viewport, 0.0, Color::rgba(0.0, 0.02, 0.06, 0.52 * alpha));
 
     let w = size.x * scale;
     let h = size.y * scale;
     let rect = Rect::new(ctx.viewport.center().x - w * 0.5, ctx.viewport.center().y - h * 0.5, w, h);
+
+    // Escape or backdrop click closes the dialog cleanly
+    if *open {
+        if ctx.input.key_pressed(Key::Escape)
+            || (ctx.input.is_pressed(MouseButton::Left) && !rect.contains(ctx.input.mouse_pos))
+        {
+            *open = false;
+            ctx.modal_blocking = false;
+            ctx.open_popup = None;
+        }
+    }
 
     ctx.draw.add_surface(
         rect,
@@ -1652,6 +1738,11 @@ pub fn modal(
         title,
     );
 
+    // Allow interaction strictly INSIDE the modal while keeping background blocked!
+    let prev_inside = ctx.inside_modal;
+    let prev_popup = ctx.open_popup.take();
+    ctx.inside_modal = true;
+
     let close_rect = Rect::new(rect.right() - 40.0, rect.y + 14.0, 28.0, 28.0);
     let c_resp = ctx.interact(id.with("__close"), close_rect, false);
     if c_resp.clicked {
@@ -1666,7 +1757,7 @@ pub fn modal(
         .add_line(Vec2::new(cc.x + 4.0, cc.y - 4.0), Vec2::new(cc.x - 4.0, cc.y + 4.0), 1.8, ctx.theme.text_primary.mul_alpha(alpha));
 
     let inner = Rect::new(rect.x + 22.0, rect.y + 56.0, (rect.w - 44.0).max(20.0), (rect.h - 74.0).max(20.0));
-    ctx.draw.push_clip(inner);
+    ctx.draw.push_clip_unclipped(inner);
     ctx.push_id(title);
     ctx.layout_stack.push(LayoutFrame::new(
         inner,
@@ -1678,6 +1769,15 @@ pub fn modal(
     let _ = ctx.layout_stack.pop();
     ctx.pop_id();
     ctx.draw.pop_clip();
+
+    ctx.inside_modal = prev_inside;
+    if *open {
+        ctx.open_popup = prev_popup.or(Some(id));
+        ctx.modal_blocking = true;
+    } else {
+        ctx.open_popup = None;
+        ctx.modal_blocking = false;
+    }
     ctx.draw.set_layer(prev_layer);
 }
 

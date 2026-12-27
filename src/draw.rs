@@ -113,6 +113,13 @@ impl DrawList {
         self.clip_stack.push(intersected);
     }
 
+    /// Pushes a clip rect clamped only to the viewport (ignoring parent container clip),
+    /// allowing Layer 1 popups/dropdowns spawned inside scrolled windows to render unclipped.
+    pub fn push_clip_unclipped(&mut self, rect: Rect) {
+        let clamped = self.viewport.intersect(rect);
+        self.clip_stack.push(clamped);
+    }
+
     pub fn pop_clip(&mut self) {
         if self.clip_stack.len() > 1 {
             self.clip_stack.pop();

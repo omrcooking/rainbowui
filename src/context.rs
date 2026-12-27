@@ -76,6 +76,10 @@ pub struct Context {
     pub windows: HashMap<Id, WindowState>,
     pub window_order: Vec<Id>,
     pub open_popup: Option<Id>,
+    /// True while a modal dialog is open; blocks all input outside the modal body.
+    pub modal_blocking: bool,
+    /// Temporarily true while evaluating widgets inside an active modal dialog body.
+    pub inside_modal: bool,
     pub toasts: Vec<Toast>,
     pub tooltip_text: Option<(String, Vec2)>,
     pub clipboard_text: String,
@@ -123,6 +127,8 @@ impl Context {
             windows: HashMap::new(),
             window_order: Vec::new(),
             open_popup: None,
+            modal_blocking: false,
+            inside_modal: false,
             toasts: Vec::new(),
             tooltip_text: None,
             clipboard_text: String::new(),
@@ -156,6 +162,7 @@ impl Context {
             .push(LayoutFrame::new(self.viewport, LayoutDir::Vertical, self.theme.item_spacing, 0.0));
         self.hot_id = Id::NONE;
         self.tooltip_text = None;
+        self.inside_modal = false;
         self.overlay_queue.clear();
         self.pointer_captured_by_window = false;
         self.id_stack.clear();
@@ -441,7 +448,8 @@ impl Context {
     pub fn interact(&mut self, id: Id, rect: Rect, block_by_popup: bool) -> Response {
         let clip = self.draw.current_clip();
         let in_rect = clip.contains(self.input.mouse_pos) && rect.contains(self.input.mouse_pos);
-        let popup_blocks = block_by_popup && self.open_popup.is_some();
+        let modal_blocks = self.modal_blocking && !self.inside_modal;
+        let popup_blocks = modal_blocks || (block_by_popup && self.open_popup.is_some());
 
         let mut resp = Response {
             rect,
@@ -466,7 +474,7 @@ impl Context {
             resp.focused = false;
         }
 
-        if self.active_id == id {
+        if self.active_id == id && !modal_blocks {
             resp.held = self.input.is_down(MouseButton::Left);
             if self.input.is_released(MouseButton::Left) && in_rect {
                 resp.clicked = true;

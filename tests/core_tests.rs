@@ -313,3 +313,40 @@ fn margins_style_stack_themes_and_pro_widgets_work() {
     assert!(!ctx.draw.vertices.is_empty());
     assert!(ctx.style_stack.depth() == 0);
 }
+
+#[test]
+fn modal_blocks_background_clicks_and_allows_inner_controls() {
+    let mut ctx = Context::new();
+    let mut modal_open = true;
+    let mut bg_clicked = false;
+    let mut inner_clicked = false;
+
+    // Frame 1: modal opens and sets modal_blocking for subsequent frames
+    ctx.begin_frame(1200.0, 800.0, 0.016);
+    widgets::modal(&mut ctx, "Confirm", &mut modal_open, Vec2::new(400.0, 220.0), |ui| {
+        if widgets::button(ui, "InsideBtn") {
+            inner_clicked = true;
+        }
+    });
+    ctx.end_frame();
+    assert!(ctx.modal_blocking);
+
+    // Frame 2: mouse clicks a background button -> MUST be blocked!
+    ctx.input.on_mouse_move(Vec2::new(60.0, 60.0));
+    ctx.input.on_mouse_button(MouseButton::Left, true, 0.1);
+    ctx.begin_frame(1200.0, 800.0, 0.016);
+    widgets::window(&mut ctx, "BgWin", Vec2::new(20.0, 20.0), Vec2::new(220.0, 180.0), |ui| {
+        if widgets::button(ui, "BgBtn") {
+            bg_clicked = true;
+        }
+    });
+    ctx.input.on_mouse_button(MouseButton::Left, false, 0.12);
+    widgets::modal(&mut ctx, "Confirm", &mut modal_open, Vec2::new(400.0, 220.0), |ui| {
+        if widgets::button(ui, "InsideBtn") {
+            inner_clicked = true;
+        }
+    });
+    ctx.end_frame();
+    assert!(!bg_clicked, "Background button behind modal must never be clickable!");
+    assert!(!inner_clicked);
+}

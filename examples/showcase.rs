@@ -53,6 +53,9 @@ struct DemoState {
     knob_gain: f32,
     xy_val: Vec2,
     filter_idx: usize,
+    win_radius: f32,
+    card_radius: f32,
+    ctrl_radius: f32,
 }
 
 impl Default for DemoState {
@@ -109,6 +112,9 @@ impl Default for DemoState {
             knob_gain: 0.65,
             xy_val: Vec2::new(0.42, 0.58),
             filter_idx: 0,
+            win_radius: 14.0,
+            card_radius: 10.0,
+            ctrl_radius: 7.0,
         }
     }
 }
@@ -204,6 +210,9 @@ fn main() {
         theme.surface_glass.specular = state.glass_specular;
         theme.popup_glass.refraction = state.glass_refraction * 1.1;
         theme.popup_glass.chromatic_aberration = state.glass_chroma * 1.1;
+        theme.rounding_window = state.win_radius;
+        theme.rounding_card = state.card_radius;
+        theme.rounding_control = state.ctrl_radius;
         ctx.theme = theme;
 
         // Feed live status right into the integrated custom title bar (no duplicate floating bar!)
@@ -259,6 +268,12 @@ fn main() {
                 } else {
                     widgets::caption(ui, "Glass morphism is off. Surfaces are opaque matte with 1px borders.");
                 }
+
+                widgets::separator(ui);
+                widgets::label_secondary(ui, "Corner Radius");
+                widgets::slider_f32(ui, "Window Radius", &mut state.win_radius, 0.0, 32.0, " px");
+                widgets::slider_f32(ui, "Card Radius", &mut state.card_radius, 0.0, 22.0, " px");
+                widgets::slider_f32(ui, "Control Radius", &mut state.ctrl_radius, 0.0, 16.0, " px");
 
                 widgets::separator(ui);
                 widgets::toggle_switch(ui, "Live Telemetry", &mut state.auto_telemetry);
@@ -558,12 +573,14 @@ fn main() {
             ctx,
             "Dialog",
             &mut state.modal_open,
-            Vec2::new(420.0, 230.0),
+            Vec2::new(430.0, 240.0),
             |ui| {
                 widgets::label(ui, "Surface Toggleable Modal");
-                widgets::label_secondary(
+                let c = ui.theme.text_secondary;
+                widgets::label_wrapped(
                     ui,
                     "Toggle Glass Morphism in Appearance to switch between real optical refraction and flat matte opaque rendering.",
+                    c,
                 );
                 ui.space(18.0);
                 if widgets::button_primary(ui, "Close") {
