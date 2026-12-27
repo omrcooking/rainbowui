@@ -24,9 +24,11 @@ pub mod input;
 pub mod layout;
 pub mod math;
 pub mod media;
+pub mod style;
 pub mod theme;
 pub mod widgets;
 pub mod widgets_extra;
+pub mod widgets_pro;
 
 pub use anim::{AnimStore, Easing, Ripple, SpringConfig, SpringState};
 pub use app::{AppConfig, run};
@@ -40,9 +42,17 @@ pub use id::Id;
 pub use input::{InputState, Key, Modifiers, MouseButton};
 pub use math::{Color, Padding, Rect, Vec2};
 pub use media::{MediaAtlas, MediaHandle, VideoFrame, VideoPlayer};
+pub use style::{
+    Align, BoxModel, FrameStats, Justify, Margin, StyleStack, ThemeExt, UiDensity, WidgetStyle,
+    fuzzy_filter, fuzzy_match, fuzzy_score, spectrum,
+};
 pub use theme::{GlassMaterial, Theme, ThemePreset};
 pub use widgets::ButtonVariant;
 pub use widgets_extra::{AlertKind, CommandItem, DonutSlice, PresenceStatus, TimelineItem};
+pub use widgets_pro::{
+    ChartSeries, ListGroup, ListRow, LogEntry, LogLevel, PropertyItem, ReorderAction, SortOrder,
+    TreeEntry,
+};
 
 /// Convenient prelude exporting all common `rainbowui` types and widgets.
 pub mod prelude {
@@ -52,9 +62,17 @@ pub mod prelude {
     pub use crate::icons;
     pub use crate::math::{Color, Padding, Rect, Vec2};
     pub use crate::media::{MediaHandle, VideoPlayer};
+    pub use crate::style::{
+        Align, BoxModel, FrameStats, Justify, Margin, ThemeExt, UiDensity, WidgetStyle,
+        fuzzy_filter, fuzzy_match, fuzzy_score, spectrum,
+    };
     pub use crate::theme::{GlassMaterial, Theme, ThemePreset};
     pub use crate::widgets::{self, ButtonVariant};
     pub use crate::widgets_extra::{
         self, AlertKind, CommandItem, DonutSlice, PresenceStatus, TimelineItem,
+    };
+    pub use crate::widgets_pro::{
+        self, ChartSeries, ListGroup, ListRow, LogEntry, LogLevel, PropertyItem, ReorderAction,
+        SortOrder, TreeEntry,
     };
 }

@@ -244,3 +244,72 @@ fn hlsl_shaders_compile_cleanly_on_windows() {
         compile_hlsl(UI_HLSL, "ps_main", ShaderStage::Pixel, false).expect("UI ps_main");
     }
 }
+
+#[test]
+fn clipping_culls_offscreen_quads_and_tracks_stats() {
+    let mut ctx = Context::new();
+    ctx.begin_frame(800.0, 600.0, 0.016);
+    ctx.draw.push_clip(Rect::new(0.0, 0.0, 200.0, 200.0));
+    ctx.draw.add_rect_filled(Rect::new(10.0, 10.0, 40.0, 40.0), 4.0, Color::WHITE);
+    ctx.draw.add_rect_filled(Rect::new(500.0, 500.0, 40.0, 40.0), 4.0, Color::WHITE);
+    ctx.draw.add_text(&mut ctx.font, Vec2::new(10.0, 450.0), 14.0, Color::WHITE, "Culled");
+    ctx.draw.pop_clip();
+    ctx.end_frame();
+    assert_eq!(ctx.stats.quads_emitted, 1);
+    assert!(ctx.stats.quads_culled >= 2);
+}
+
+#[test]
+fn fuzzy_search_and_100k_virtual_list_are_fast() {
+    let items = ["search_box", "list_virtual", "margin_box", "knob_rotary", "perf_hud"];
+    let hits = fuzzy_filter(&items, "lv", |s| s);
+    assert_eq!(hits[0].0, 1);
+    assert!(fuzzy_match("mbox", "margin_box").is_some());
+    assert!(fuzzy_score("zzz", "search_box").is_none());
+
+    let mut ctx = Context::new();
+    ctx.begin_frame(1000.0, 700.0, 0.016);
+    let mut drawn = 0usize;
+    widgets_pro::list_virtual(&mut ctx, "v100k", 240.0, 100_000, 24.0, |_ctx, _idx, _r, _h| {
+        drawn += 1;
+    });
+    ctx.end_frame();
+    assert!(drawn <= 16, "Expected O(visible) rows, got {drawn}");
+    assert!(ctx.stats.quads_emitted < 100);
+}
+
+#[test]
+fn margins_style_stack_themes_and_pro_widgets_work() {
+    let base = Theme::from_preset(ThemePreset::Obsidian)
+        .with_glass(false)
+        .with_accent(spectrum::SKY)
+        .with_density(UiDensity::Compact)
+        .with_frost(0.42);
+    assert_eq!(ThemePreset::ALL.len(), 8);
+    assert!(!base.glass_enabled);
+    assert!(base.accent.contrast_ratio(Color::hex(0x070809)) > 4.0);
+    assert_eq!(Color::from_hex_str("#0EA5E9").unwrap().to_hex_string(), "#0EA5E9");
+
+    let mut ctx = Context::new();
+    ctx.theme = base;
+    ctx.begin_frame(1200.0, 800.0, 0.016);
+    let mut q = String::from("list");
+    let mut f = 0;
+    let mut sel = 0;
+    let mut checks = [true, false, true];
+    let mut gain = 0.5;
+    let mut xy = Vec2::new(0.5, 0.5);
+    ctx.with_style(WidgetStyle::new().rounding(10.0).accent(spectrum::EMERALD), |ui| {
+        widgets_pro::margin_box(ui, Margin::trbl(8.0, 12.0, 8.0, 12.0), |ui| {
+            let _ = widgets_pro::search_box_with_filters(ui, "s", &mut q, "Search...", &["All", "Lists"], &mut f, Some(2));
+            let _ = widgets_pro::list_checkable(ui, "chk", &["A", "B", "C"], &mut checks, 90.0);
+            let _ = widgets_pro::list_selectable(ui, "sel", &["One", "Two"], 64.0, &mut sel);
+            widgets_pro::knob_rotary(ui, "Gain", &mut gain, 0.0, 1.0, 24.0);
+            widgets_pro::xy_pad(ui, "XY", &mut xy, 72.0);
+            widgets_pro::perf_hud(ui);
+        });
+    });
+    ctx.end_frame();
+    assert!(!ctx.draw.vertices.is_empty());
+    assert!(ctx.style_stack.depth() == 0);
+}

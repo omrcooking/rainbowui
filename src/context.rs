@@ -10,7 +10,8 @@ use crate::id::Id;
 use crate::media::MediaAtlas;
 use crate::input::{InputState, MouseButton};
 use crate::layout::{LayoutDir, LayoutFrame};
-use crate::math::{Color, Rect, Vec2};
+use crate::math::{Color, Padding, Rect, Vec2};
+use crate::style::{FrameStats, Margin, StyleStack, UiDensity, WidgetStyle};
 use crate::theme::Theme;
 
 /// Transient toast notification displayed in the top-right corner.
@@ -88,6 +89,11 @@ pub struct Context {
     pub title_bar_height: f32,
     /// Optional status readout shown on the right side of the custom title bar.
     pub title_bar_status: String,
+    /// Scoped per-widget style/margin/padding/color override stack.
+    pub style_stack: StyleStack,
+    /// Real-time performance & culling telemetry updated every frame.
+    pub stats: FrameStats,
+    frame_start_instant: Option<std::time::Instant>,
     next_toast_seq: usize,
     overlay_queue: Vec<Id>,
     window_rect_cache: HashMap<Id, Rect>,
@@ -127,6 +133,9 @@ impl Context {
             pointer_captured_by_window: false,
             title_bar_height: 0.0,
             title_bar_status: String::new(),
+            style_stack: StyleStack::new(),
+            stats: FrameStats::default(),
+            frame_start_instant: None,
             next_toast_seq: 1,
             overlay_queue: Vec::new(),
             window_rect_cache: HashMap::new(),
@@ -135,11 +144,13 @@ impl Context {
 
     /// Starts a new immediate-mode UI frame.
     pub fn begin_frame(&mut self, width: f32, height: f32, dt: f32) {
+        self.frame_start_instant = Some(std::time::Instant::now());
         let safe_dt = dt.clamp(1.0 / 240.0, 0.05);
         self.viewport = Rect::new(0.0, 0.0, width.max(1.0), height.max(1.0));
         self.anim.begin_frame(safe_dt);
         self.input.prepare_frame();
         self.draw.clear(self.viewport);
+        self.style_stack.clear();
         self.layout_stack.clear();
         self.layout_stack
             .push(LayoutFrame::new(self.viewport, LayoutDir::Vertical, self.theme.item_spacing, 0.0));
@@ -176,6 +187,159 @@ impl Context {
             self.active_id = Id::NONE;
         }
         self.input.end_frame();
+
+        let frame_ms = self
+            .frame_start_instant
+            .map(|t| t.elapsed().as_secs_f32() * 1000.0)
+            .unwrap_or(0.0);
+        let avg = if self.stats.avg_frame_ms <= 0.0001 {
+            frame_ms
+        } else {
+            self.stats.avg_frame_ms * 0.92 + frame_ms * 0.08
+        };
+        let peak = if self.frame_count % 120 == 0 {
+            frame_ms
+        } else {
+            self.stats.peak_frame_ms.max(frame_ms)
+        };
+        self.stats = FrameStats {
+            draw_calls: self.draw.commands.len() as u32,
+            quads_emitted: self.draw.quads_emitted,
+            quads_culled: self.draw.quads_culled,
+            vertices: self.draw.vertices.len() as u32,
+            indices: self.draw.indices.len() as u32,
+            frame_ms,
+            avg_frame_ms: avg,
+            peak_frame_ms: peak,
+            fps: self.fps_smoothed,
+            estimated_vtx_kb: (self.draw.vertices.len() * std::mem::size_of::<crate::draw::UiVertex>()) as f32 / 1024.0,
+            active_animations: if self.anim.any_active { 1 } else { 0 },
+            glass_enabled: self.theme.glass_enabled,
+        };
+    }
+
+    /// Runs `body` inside a scoped [`WidgetStyle`] override (popped automatically on exit).
+    pub fn with_style<R>(&mut self, style: WidgetStyle, body: impl FnOnce(&mut Self) -> R) -> R {
+        self.style_stack.push(style);
+        let r = body(self);
+        self.style_stack.pop();
+        r
+    }
+
+    /// Runs `body` with outer CSS-style [`Margin`] applied to the active layout region.
+    pub fn with_margin<R>(&mut self, margin: impl Into<Margin>, body: impl FnOnce(&mut Self) -> R) -> R {
+        let m = margin.into();
+        let style_spacing = self.style_stack.current().item_spacing;
+        let parent = self.layout_mut();
+        let start_y = parent.cursor.y + m.top;
+        let bounds = Rect::new(
+            parent.cursor.x + m.left,
+            start_y,
+            (parent.available_width() - m.horizontal()).max(20.0),
+            (parent.available_height() - m.vertical()).max(0.0),
+        );
+        let spacing = style_spacing.unwrap_or(parent.spacing);
+        self.layout_stack
+            .push(LayoutFrame::new(bounds, LayoutDir::Vertical, spacing, 0.0));
+        let res = body(self);
+        let finished = self.layout_stack.pop().expect("pushed above");
+        let used_h = finished.content_height();
+        let parent = self.layout_mut();
+        parent.cursor.y = start_y + used_h + m.bottom;
+        parent.max_extent.y = parent.max_extent.y.max(parent.cursor.y);
+        parent.max_extent.x = parent.max_extent.x.max(finished.max_extent.x + m.right);
+        res
+    }
+
+    /// Runs `body` with inner [`Padding`] applied as a nested layout container.
+    pub fn with_padding<R>(&mut self, pad: Padding, body: impl FnOnce(&mut Self) -> R) -> R {
+        self.with_margin(Margin::from(pad), body)
+    }
+
+    /// Runs `body` with a custom item spacing override.
+    pub fn with_spacing<R>(&mut self, spacing: f32, body: impl FnOnce(&mut Self) -> R) -> R {
+        let old = self.theme.item_spacing;
+        self.theme.item_spacing = spacing.max(0.0);
+        let prev_frame = self.layout().spacing;
+        self.layout_mut().spacing = spacing.max(0.0);
+        let res = body(self);
+        self.theme.item_spacing = old;
+        self.layout_mut().spacing = prev_frame;
+        res
+    }
+
+    /// Runs `body` with a temporary [`UiDensity`] preset override.
+    pub fn with_density<R>(&mut self, density: UiDensity, body: impl FnOnce(&mut Self) -> R) -> R {
+        let s = self.style_stack.current().clone();
+        self.with_style(
+            s.density(density).spacing(density.item_spacing()),
+            |ctx| ctx.with_spacing(density.item_spacing(), body),
+        )
+    }
+
+    /// Runs `body` with Liquid Glass temporarily enabled or disabled.
+    pub fn with_glass<R>(&mut self, enabled: bool, body: impl FnOnce(&mut Self) -> R) -> R {
+        let old = self.theme.glass_enabled;
+        self.theme.glass_enabled = enabled;
+        let res = body(self);
+        self.theme.glass_enabled = old;
+        res
+    }
+
+    /// Runs `body` with a temporary accent color override.
+    pub fn with_accent<R>(&mut self, accent: Color, body: impl FnOnce(&mut Self) -> R) -> R {
+        let old = self.theme.accent;
+        let old_txt = self.theme.accent_text;
+        self.theme.accent = accent;
+        self.theme.accent_text = accent.readable_text_on();
+        let res = body(self);
+        self.theme.accent = old;
+        self.theme.accent_text = old_txt;
+        res
+    }
+
+    /// Indents subsequent widgets by `amount` pixels horizontally.
+    pub fn indent<R>(&mut self, amount: f32, body: impl FnOnce(&mut Self) -> R) -> R {
+        self.with_margin(Margin::left(amount), body)
+    }
+
+    /// Effective item spacing respecting active [`StyleStack`] overrides.
+    #[inline]
+    pub fn effective_spacing(&self) -> f32 {
+        self.style_stack.current().item_spacing.unwrap_or(self.theme.item_spacing)
+    }
+
+    /// Effective control rounding respecting active [`StyleStack`] overrides.
+    #[inline]
+    pub fn effective_rounding(&self) -> f32 {
+        self.style_stack.current().rounding.unwrap_or(self.theme.rounding_control)
+    }
+
+    /// Effective text color respecting active [`StyleStack`] overrides.
+    #[inline]
+    pub fn effective_text_color(&self) -> Color {
+        self.style_stack.current().text_color.unwrap_or(self.theme.text_primary)
+    }
+
+    /// Effective accent color respecting active [`StyleStack`] overrides.
+    #[inline]
+    pub fn effective_accent(&self) -> Color {
+        self.style_stack.current().accent.unwrap_or(self.theme.accent)
+    }
+
+    /// Effective font size respecting active [`StyleStack`] overrides.
+    #[inline]
+    pub fn effective_font_size(&self) -> f32 {
+        self.style_stack.current().font_size.unwrap_or(self.theme.font_size)
+    }
+
+    /// Adds both horizontal and vertical margin spacer.
+    pub fn margin_space(&mut self, horizontal: f32, vertical: f32) {
+        let l = self.layout_mut();
+        match l.dir {
+            LayoutDir::Vertical => l.cursor.y += vertical,
+            LayoutDir::Horizontal => l.cursor.x += horizontal,
+        }
     }
 
     /// Pushes a unique ID scope (for loops or repeated widget labels).

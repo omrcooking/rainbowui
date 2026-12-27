@@ -47,6 +47,12 @@ struct DemoState {
     otp: String,
     faders: [f32; 4],
     heatmap: Vec<f32>,
+    search_query: String,
+    list_sel: usize,
+    ui_margin: f32,
+    knob_gain: f32,
+    xy_val: Vec2,
+    filter_idx: usize,
 }
 
 impl Default for DemoState {
@@ -97,6 +103,12 @@ impl Default for DemoState {
             heatmap: (0..49)
                 .map(|i| (i * 37 % 100) as f32 / 100.0)
                 .collect(),
+            search_query: String::new(),
+            list_sel: 0,
+            ui_margin: 8.0,
+            knob_gain: 0.65,
+            xy_val: Vec2::new(0.42, 0.58),
+            filter_idx: 0,
         }
     }
 }
@@ -269,7 +281,7 @@ fn main() {
                 widgets::segmented_control(
                     ui,
                     "StudioTabs",
-                    &["Widgets", "Media", "Data", "More"],
+                    &["Widgets", "Media", "Data", "More", "Pro"],
                     &mut state.tab_idx,
                 );
                 ui.space(4.0);
@@ -405,7 +417,7 @@ fn main() {
                         widgets_extra::heatmap_grid(ui, "Activity Matrix", &state.heatmap, 14);
                         widgets_extra::pagination(ui, "pg", &mut state.page, 5);
                     }
-                    _ => {
+                    3 => {
                         ui.begin_row(10.0);
                         widgets_extra::avatar(ui, "MY", 18.0, PresenceStatus::Online);
                         widgets_extra::avatar(ui, "DX", 18.0, PresenceStatus::Away);
@@ -455,6 +467,52 @@ fn main() {
                                 }
                             },
                         );
+                    }
+                    _ => {
+                        let catalog = [
+                            "search_box", "list_virtual (100k+)", "list_selectable",
+                            "list_multi_select", "list_reorderable", "list_grouped",
+                            "tree_node", "margin_box", "styled_box", "split_pane_h",
+                            "knob_rotary", "xy_pad", "slider_log", "textarea",
+                            "log_viewer", "perf_hud", "bullet_chart", "stacked_bar",
+                            "line_chart_multi", "metric_delta", "property_grid", "status_bar",
+                        ];
+                        let matches: Vec<&str> = catalog
+                            .iter()
+                            .copied()
+                            .filter(|s| state.search_query.is_empty() || fuzzy_score(&state.search_query, s).is_some())
+                            .collect();
+                        let _ = widgets_pro::search_box_with_filters(
+                            ui,
+                            "pro_search",
+                            &mut state.search_query,
+                            "Search widgets, lists, margins...",
+                            &["All", "Search", "Lists", "Layout"],
+                            &mut state.filter_idx,
+                            Some(matches.len()),
+                        );
+                        widgets::slider_f32(ui, "Margin", &mut state.ui_margin, 0.0, 24.0, " px");
+                        widgets_pro::margin_box(ui, Margin::xy(state.ui_margin, 4.0), |ui| {
+                            if matches.is_empty() {
+                                if widgets_pro::empty_search_state(ui, &state.search_query, "Clear search") {
+                                    state.search_query.clear();
+                                }
+                            } else {
+                                let _ = widgets_pro::list_view(ui, "pro_list", &matches, 150.0, &mut state.list_sel, "");
+                            }
+                        });
+                        widgets_pro::divider_labeled(ui, "Studio Controls");
+                        widgets_pro::columns_2(
+                            ui,
+                            10.0,
+                            |ui| {
+                                widgets_pro::knob_rotary(ui, "Gain", &mut state.knob_gain, 0.0, 1.0, 26.0);
+                            },
+                            |ui| {
+                                widgets_pro::xy_pad(ui, "Focus", &mut state.xy_val, 80.0);
+                            },
+                        );
+                        widgets_pro::perf_hud(ui);
                     }
                 }
             },

@@ -106,18 +106,57 @@
     setTimeout(() => el.remove(), 2600);
   });
 
-  // Widget catalog filtering
+  // Widget catalog live search + category filtering
   const filters = document.querySelectorAll(".filter-bar button");
   const rows = document.querySelectorAll("#widgetLedger .ledger-row");
+  const searchInput = document.getElementById("catalogSearch");
+  const searchClear = document.getElementById("catalogClear");
+  const searchCount = document.getElementById("catalogCount");
+  let activeCat = "all";
+
+  function applyCatalogFilter() {
+    const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    let visible = 0;
+    rows.forEach((r) => {
+      const catOk = activeCat === "all" || r.dataset.cat === activeCat;
+      const textOk = !q || r.textContent.toLowerCase().includes(q);
+      const show = catOk && textOk;
+      r.classList.toggle("hidden", !show);
+      if (show) visible += 1;
+    });
+    if (searchCount) {
+      searchCount.textContent = `${visible} group${visible === 1 ? "" : "s"}`;
+    }
+    if (searchClear) {
+      searchClear.hidden = q.length === 0;
+    }
+  }
+
   filters.forEach((f) => {
     f.addEventListener("click", () => {
-      const cat = f.dataset.filter;
+      activeCat = f.dataset.filter;
       filters.forEach((b) => b.classList.toggle("active", b === f));
-      rows.forEach((r) => {
-        r.classList.toggle("hidden", cat !== "all" && r.dataset.cat !== cat);
-      });
+      applyCatalogFilter();
     });
   });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", applyCatalogFilter);
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        searchInput.value = "";
+        applyCatalogFilter();
+      }
+    });
+  }
+  if (searchClear) {
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      applyCatalogFilter();
+      searchInput.focus();
+    });
+  }
+  applyCatalogFilter();
 
   // Copy buttons
   document.querySelectorAll(".copy-btn").forEach((btn) => {

@@ -3,7 +3,7 @@
 
 use crate::math::{Color, Padding};
 
-/// Curated neutral visual presets.
+/// Curated neutral visual presets (8 total).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ThemePreset {
     /// Matte charcoal graphite with crisp silver-white accent (default).
@@ -14,6 +14,41 @@ pub enum ThemePreset {
     Stone,
     /// Muted matte sage-neutral studio palette.
     Sage,
+    /// True OLED deep obsidian neutral.
+    Obsidian,
+    /// Cool architectural slate studio surface.
+    Slate,
+    /// Warm sunlit sand/linen light theme.
+    Sand,
+    /// Crisp Nordic overcast neutral theme.
+    Nordic,
+}
+
+impl ThemePreset {
+    pub const ALL: [ThemePreset; 8] = [
+        Self::Graphite,
+        Self::Paper,
+        Self::Stone,
+        Self::Sage,
+        Self::Obsidian,
+        Self::Slate,
+        Self::Sand,
+        Self::Nordic,
+    ];
+
+    #[inline]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Graphite => "Graphite",
+            Self::Paper => "Paper",
+            Self::Stone => "Stone",
+            Self::Sage => "Sage",
+            Self::Obsidian => "Obsidian",
+            Self::Slate => "Slate",
+            Self::Sand => "Sand",
+            Self::Nordic => "Nordic",
+        }
+    }
 }
 
 /// Physical & optical parameters driving the real Liquid Glass shader.
@@ -457,6 +492,56 @@ impl Theme {
                 title_size: 15.0,
                 caption_size: 13.0,
             },
+            ThemePreset::Obsidian => {
+                let mut t = Self::from_preset(ThemePreset::Graphite);
+                t.preset = ThemePreset::Obsidian;
+                t.background = Color::hex(0x070809);
+                t.surface_solid = Color::hex(0x0E1012);
+                t.panel_solid = Color::hex(0x14171A);
+                t.popup_solid = Color::hex(0x111316);
+                t.accent = Color::hex(0xF4F4F5);
+                t.accent_text = Color::hex(0x070809);
+                t.surface_glass.tint = Color::rgba(0.04, 0.045, 0.055, 0.62);
+                t.panel_glass.tint = Color::rgba(0.08, 0.09, 0.10, 0.52);
+                t
+            }
+            ThemePreset::Slate => {
+                let mut t = Self::from_preset(ThemePreset::Graphite);
+                t.preset = ThemePreset::Slate;
+                t.background = Color::hex(0x13161B);
+                t.surface_solid = Color::hex(0x1B1F26);
+                t.panel_solid = Color::hex(0x232831);
+                t.popup_solid = Color::hex(0x1F242C);
+                t.accent = Color::hex(0xCBD5E1);
+                t.accent_text = Color::hex(0x0F172A);
+                t.surface_glass.tint = Color::rgba(0.09, 0.11, 0.14, 0.56);
+                t.panel_glass.tint = Color::rgba(0.14, 0.17, 0.21, 0.48);
+                t
+            }
+            ThemePreset::Sand => {
+                let mut t = Self::from_preset(ThemePreset::Paper);
+                t.preset = ThemePreset::Sand;
+                t.background = Color::hex(0xECE6DB);
+                t.surface_solid = Color::hex(0xF7F2E8);
+                t.panel_solid = Color::hex(0xEDE7DC);
+                t.popup_solid = Color::hex(0xFBF8F1);
+                t.accent = Color::hex(0x3B3026);
+                t.accent_text = Color::hex(0xFBF8F1);
+                t.surface_glass.tint = Color::rgba(0.96, 0.94, 0.90, 0.62);
+                t
+            }
+            ThemePreset::Nordic => {
+                let mut t = Self::from_preset(ThemePreset::Slate);
+                t.preset = ThemePreset::Nordic;
+                t.background = Color::hex(0x161A20);
+                t.surface_solid = Color::hex(0x1E242C);
+                t.panel_solid = Color::hex(0x262E38);
+                t.popup_solid = Color::hex(0x222933);
+                t.accent = Color::hex(0x88C0D0);
+                t.accent_text = Color::hex(0x11151C);
+                t.surface_glass.tint = Color::rgba(0.11, 0.14, 0.17, 0.56);
+                t
+            }
         }
     }
 }

@@ -233,20 +233,69 @@ fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
       <!-- Component catalog (filterable ledger, not uniform cards!) -->
       <section id="components" class="section">
         <div class="sec-head">
-          <h2>Widget catalog</h2>
-          <p>Every control draws through one unified SDF uber-shader using exact integer-snapped Semibold glyphs and closed-form spring physics.</p>
+          <h2>Widget &amp; feature catalog</h2>
+          <p>Searchable index of every immediate-mode widget, virtualized list, search control, box-model margin container, style token, and GPU optimization built into <code>rainbowui</code>.</p>
+        </div>
+
+        <div class="search-wrap" role="search">
+          <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="catalogSearch" placeholder="Search widgets, lists, margin, culling, themes..." autocomplete="off" aria-label="Search widget catalog" />
+          <span class="search-count" id="catalogCount">25 groups</span>
+          <button type="button" class="search-clear" id="catalogClear" hidden aria-label="Clear search">&times;</button>
         </div>
 
         <div class="filter-bar" role="group" aria-label="Filter widgets by category">
           <button type="button" class="active" data-filter="all">All</button>
+          <button type="button" data-filter="search">Search</button>
+          <button type="button" data-filter="lists">Lists &amp; trees</button>
           <button type="button" data-filter="input">Inputs</button>
-          <button type="button" data-filter="layout">Layout &amp; nav</button>
-          <button type="button" data-filter="data">Data &amp; charts</button>
+          <button type="button" data-filter="layout">Layout &amp; margin</button>
+          <button type="button" data-filter="data">Data &amp; perf</button>
           <button type="button" data-filter="overlay">Overlays</button>
           <button type="button" data-filter="media">Media</button>
         </div>
 
         <div class="ledger" id="widgetLedger">
+          <div class="ledger-row" data-cat="search">
+            <code>search_box / search_box_with_count</code>
+            <span>SVG magnifying glass, animated focus ring, live clear button, Esc clear, and result counter pill.</span>
+          </div>
+          <div class="ledger-row" data-cat="search">
+            <code>search_box_with_filters / search_autocomplete</code>
+            <span>Combined search + filter chip bar and Layer 1 fuzzy-ranked autocomplete suggestion dropdown.</span>
+          </div>
+          <div class="ledger-row" data-cat="search">
+            <code>fuzzy_match / fuzzy_filter / fuzzy_score</code>
+            <span>Zero-dependency case-insensitive subsequence scorer with word-boundary bonuses and match indices.</span>
+          </div>
+          <div class="ledger-row" data-cat="lists">
+            <code>list_virtual (100,000+ rows)</code>
+            <span>O(visible) virtualized list engine with inertial spring wheel scroll and slim auto-scaled scrollbar.</span>
+          </div>
+          <div class="ledger-row" data-cat="lists">
+            <code>list_view / list_selectable / list_multi_select</code>
+            <span>Search-filtered single-select and checkbox multi-select virtualized lists with hover states.</span>
+          </div>
+          <div class="ledger-row" data-cat="lists">
+            <code>list_checkable / list_reorderable / list_grouped</code>
+            <span>Completion progress checklist, Up/Down/Remove reorder controls, and sectioned count-header groups.</span>
+          </div>
+          <div class="ledger-row" data-cat="lists">
+            <code>list_item_rich / list_key_value / tree_node / list_tree</code>
+            <span>Two-line icon+badge rows, inspector pairs, and collapsible hierarchical trees with indent guides.</span>
+          </div>
+          <div class="ledger-row" data-cat="layout">
+            <code>margin_box / padded_box / styled_box</code>
+            <span>CSS-inspired <code>Margin</code> (<code>all/xy/trbl</code>), <code>Padding</code>, and <code>BoxModel</code> containers with glass overrides.</span>
+          </div>
+          <div class="ledger-row" data-cat="layout">
+            <code>StyleStack / WidgetStyle / UiDensity / ThemeExt</code>
+            <span>Scoped <code>with_style</code>, <code>with_margin</code>, <code>with_density</code>, <code>with_accent</code>, and 8 neutral presets (Graphite, Paper, Stone, Sage, Obsidian, Slate, Sand, Nordic).</span>
+          </div>
+          <div class="ledger-row" data-cat="layout">
+            <code>columns_2 / columns_3 / split_pane_h / toolbar / status_bar</code>
+            <span>Equal-width multi-column grids, draggable split panes, compact toolbars, and spectrum-trimmed status bars.</span>
+          </div>
           <div class="ledger-row" data-cat="layout">
             <code>window</code>
             <span>Draggable, collapsible, resizable panel clamped cleanly below the custom title bar.</span>
@@ -306,6 +355,22 @@ fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
           <div class="ledger-row" data-cat="overlay">
             <code>toasts / tooltip / kbd_shortcut / avatar</code>
             <span>Auto-dismiss notification stack, cursor tooltips, keycap badges, and initials avatars with presence dot.</span>
+          </div>
+          <div class="ledger-row" data-cat="data">
+            <code>perf_hud / log_viewer / FrameStats</code>
+            <span>Real-time FPS, frame ms, draw calls, clip-rect culled quads, and searchable virtualized leveled log stream.</span>
+          </div>
+          <div class="ledger-row" data-cat="data">
+            <code>meter_segmented / bullet_chart / stacked_bar / line_chart_multi</code>
+            <span>Studio segmented meters, target bullet bars, proportional stacks, and auto-scaled multi-series lines.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>knob_rotary / xy_pad / slider_log / textarea</code>
+            <span>Drag-to-adjust rotary dial, 2D vector pad, logarithmic studio slider, and multi-line text editor.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>copyable_field / code_block / secret_field / sort_toggle</code>
+            <span>Clipboard copy fields, headered code panels, masked token revealers, and column sort toggles.</span>
           </div>
           <div class="ledger-row" data-cat="media">
             <code>svg_icon / icon_button</code>

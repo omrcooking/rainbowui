@@ -391,4 +391,124 @@ impl Color {
         let b = (self.b.clamp(0.0, 1.0) * 255.0).round() as u8;
         format!("#{r:02X}{g:02X}{b:02X}")
     }
+
+    /// Parses `#RGB`, `#RRGGBB`, or `#RRGGBBAA` hex string into a [`Color`].
+    pub fn from_hex_str(s: &str) -> Option<Self> {
+        let hex = s.trim().trim_start_matches('#');
+        match hex.len() {
+            3 => {
+                let r = u8::from_str_radix(&hex[0..1], 16).ok()?;
+                let g = u8::from_str_radix(&hex[1..2], 16).ok()?;
+                let b = u8::from_str_radix(&hex[2..3], 16).ok()?;
+                Some(Self::from_rgba8(r * 17, g * 17, b * 17, 255))
+            }
+            6 => {
+                let val = u32::from_str_radix(hex, 16).ok()?;
+                Some(Self::hex(val))
+            }
+            8 => {
+                let val = u32::from_str_radix(hex, 16).ok()?;
+                Some(Self::hexa(val))
+            }
+            _ => None,
+        }
+    }
+
+    #[inline]
+    pub const fn from_rgba8(r: u8, g: u8, b: u8, a: u8) -> Self {
+        Self::rgba(
+            r as f32 / 255.0,
+            g as f32 / 255.0,
+            b as f32 / 255.0,
+            a as f32 / 255.0,
+        )
+    }
+
+    #[inline]
+    pub fn to_rgba8(self) -> [u8; 4] {
+        [
+            (self.r.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (self.g.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (self.b.clamp(0.0, 1.0) * 255.0).round() as u8,
+            (self.a.clamp(0.0, 1.0) * 255.0).round() as u8,
+        ]
+    }
+
+    #[inline]
+    pub fn darken(self, amount: f32) -> Self {
+        self.brighten(-amount)
+    }
+
+    #[inline]
+    pub fn mix(self, other: Self, t: f32) -> Self {
+        self.lerp(other, t)
+    }
+
+    /// Relative luminance approximation (WCAG 2.1).
+    #[inline]
+    pub fn luminance(self) -> f32 {
+        fn lin(c: f32) -> f32 {
+            let c = c.clamp(0.0, 1.0);
+            if c <= 0.03928 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        }
+        0.2126 * lin(self.r) + 0.7152 * lin(self.g) + 0.0722 * lin(self.b)
+    }
+
+    /// WCAG contrast ratio (`1.0..=21.0`).
+    #[inline]
+    pub fn contrast_ratio(self, other: Self) -> f32 {
+        let l1 = self.luminance();
+        let l2 = other.luminance();
+        let (hi, lo) = if l1 > l2 { (l1, l2) } else { (l2, l1) };
+        (hi + 0.05) / (lo + 0.05)
+    }
+
+    /// Returns high-contrast dark or light ink suitable for rendering over `self`.
+    #[inline]
+    pub fn readable_text_on(self) -> Self {
+        if self.luminance() > 0.42 {
+            Self::hex(0x111214)
+        } else {
+            Self::hex(0xF5F5F7)
+        }
+    }
+
+    /// Adjusts HSV saturation multiplicatively.
+    pub fn saturate(self, factor: f32) -> Self {
+        let (h, s, v, a) = self.to_hsva();
+        Self::from_hsva(h, (s * factor).clamp(0.0, 1.0), v, a)
+    }
+
+    pub fn desaturate(self, factor: f32) -> Self {
+        self.saturate((1.0 - factor).clamp(0.0, 1.0))
+    }
+
+    pub fn from_hsl(h: f32, s: f32, l: f32, a: f32) -> Self {
+        let h = h.rem_euclid(1.0);
+        let s = s.clamp(0.0, 1.0);
+        let l = l.clamp(0.0, 1.0);
+        let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
+        let hp = h * 6.0;
+        let x = c * (1.0 - (hp.rem_euclid(2.0) - 1.0).abs());
+        let (r1, g1, b1) = match hp.floor() as i32 {
+            0 => (c, x, 0.0),
+            1 => (x, c, 0.0),
+            2 => (0.0, c, x),
+            3 => (0.0, x, c),
+            4 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        let m = l - c * 0.5;
+        Self::rgba(r1 + m, g1 + m, b1 + m, a)
+    }
+
+    /// Rotates HSV hue by `degrees`.
+    pub fn rotate_hue(self, degrees: f32) -> Self {
+        let (h, s, v, a) = self.to_hsva();
+        Self::from_hsva((h + degrees / 360.0).rem_euclid(1.0), s, v, a)
+    }
 }

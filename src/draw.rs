@@ -56,11 +56,17 @@ pub struct DrawList {
     clip_stack: Vec<Rect>,
     current_layer: u8,
     viewport: Rect,
+    pub quads_emitted: u32,
+    pub quads_culled: u32,
+    pub culling_enabled: bool,
 }
 
 impl DrawList {
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            culling_enabled: true,
+            ..Self::default()
+        }
     }
 
     pub fn clear(&mut self, viewport: Rect) {
@@ -70,7 +76,31 @@ impl DrawList {
         self.clip_stack.clear();
         self.viewport = viewport;
         self.current_layer = 0;
+        self.quads_emitted = 0;
+        self.quads_culled = 0;
         self.clip_stack.push(viewport);
+    }
+
+    /// Pre-reserves GPU command buffer capacity to eliminate mid-frame reallocations.
+    pub fn reserve_quads(&mut self, quad_count: usize) {
+        self.vertices.reserve(quad_count.saturating_mul(4));
+        self.indices.reserve(quad_count.saturating_mul(6));
+    }
+
+    /// Returns `true` when `rect` lies completely outside the active scissor clip rect.
+    #[inline]
+    pub fn is_culled(&self, rect: Rect) -> bool {
+        if !self.culling_enabled {
+            return false;
+        }
+        let clip = self.current_clip();
+        if clip.is_empty() {
+            return true;
+        }
+        rect.right() < clip.x
+            || rect.x > clip.right()
+            || rect.bottom() < clip.y
+            || rect.y > clip.bottom()
     }
 
     #[inline]
@@ -117,6 +147,23 @@ impl DrawList {
     }
 
     fn push_quad(&mut self, verts: [UiVertex; 4]) {
+        if self.culling_enabled {
+            let min_x = verts[0].pos[0].min(verts[1].pos[0]).min(verts[2].pos[0]).min(verts[3].pos[0]);
+            let max_x = verts[0].pos[0].max(verts[1].pos[0]).max(verts[2].pos[0]).max(verts[3].pos[0]);
+            let min_y = verts[0].pos[1].min(verts[1].pos[1]).min(verts[2].pos[1]).min(verts[3].pos[1]);
+            let max_y = verts[0].pos[1].max(verts[1].pos[1]).max(verts[2].pos[1]).max(verts[3].pos[1]);
+            let clip = self.current_clip();
+            if clip.is_empty()
+                || max_x < clip.x
+                || min_x > clip.right()
+                || max_y < clip.y
+                || min_y > clip.bottom()
+            {
+                self.quads_culled += 1;
+                return;
+            }
+        }
+        self.quads_emitted += 1;
         let base = self.vertices.len() as u32;
         self.vertices.extend_from_slice(&verts);
         let idx_start = self.indices.len() as u32;
@@ -590,10 +637,16 @@ impl DrawList {
         if text.is_empty() || color.a <= 0.001 {
             return 0.0;
         }
+        let line_h = atlas.line_height(size);
+        let clip = self.current_clip();
+        // Fast vertical early-out for single-line text completely outside the clip rect
+        if self.culling_enabled && !text.contains('\n') && (pos.y + line_h + 4.0 < clip.y || pos.y - 4.0 > clip.bottom()) {
+            self.quads_culled += text.len() as u32;
+            return atlas.measure_text(text, size).0;
+        }
         let origin_x = pos.x.round();
         let mut cursor_x = origin_x;
         let baseline_y = (pos.y + atlas.ascent(size)).round();
-        let line_h = atlas.line_height(size);
         let mut cur_y = baseline_y;
         let mut max_w: f32 = 0.0;
 
