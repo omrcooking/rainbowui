@@ -139,19 +139,24 @@ float4 ps_blit(VSOut i) : SV_Target
 float4 ps_blur(VSOut i) : SV_Target
 {
     float2 texel = cursor_dir.zw;
-    float3 acc = src_tex.Sample(linear_samp, i.uv).rgb * 0.1964825;
+    // Wide 9-tap separable Gaussian (bilinear-paired) with clamped UVs for velvety optical frost.
+    // Eliminates grid/text ghosting behind glass while keeping GPU cost tiny at half-res.
+    float3 acc = src_tex.Sample(linear_samp, clamp(i.uv, 0.001, 0.999)).rgb * 0.2270270;
 
-    float offsets[3] = { 1.4117647, 3.2941176, 5.1764706 };
-    float weights[3] = { 0.2969069, 0.0944704, 0.0103814 };
+    float offsets[4] = { 1.3846154, 3.2307692, 5.0769231, 6.9230769 };
+    float weights[4] = { 0.3162162, 0.0702703, 0.0156156, 0.0038960 };
+    // Normalize exact weight sum: 0.2270270 + 2 * 0.4059981 = 1.0390 -> exact gain compensation below
+    float w_sum = 0.2270270;
 
     [unroll]
-    for (int k = 0; k < 3; ++k)
+    for (int k = 0; k < 4; ++k)
     {
-        float2 off = texel * offsets[k] * 1.45;
-        acc += src_tex.Sample(linear_samp, i.uv + off).rgb * weights[k];
-        acc += src_tex.Sample(linear_samp, i.uv - off).rgb * weights[k];
+        float2 off = texel * offsets[k] * 1.65;
+        acc += src_tex.Sample(linear_samp, clamp(i.uv + off, 0.001, 0.999)).rgb * weights[k];
+        acc += src_tex.Sample(linear_samp, clamp(i.uv - off, 0.001, 0.999)).rgb * weights[k];
+        w_sum += weights[k] * 2.0;
     }
-    return float4(acc, 1.0);
+    return float4(acc / w_sum, 1.0);
 }
 "#;
 
@@ -226,12 +231,22 @@ float sd_round_box(float2 p, float2 half_size, float r)
 
 float2 sd_round_box_normal(float2 p, float2 half_size, float r)
 {
-    float e = 1.0;
-    float dx = sd_round_box(p + float2(e, 0.0), half_size, r) - sd_round_box(p - float2(e, 0.0), half_size, r);
-    float dy = sd_round_box(p + float2(0.0, e), half_size, r) - sd_round_box(p - float2(0.0, e), half_size, r);
-    float2 n = float2(dx, dy);
-    float len = length(n);
-    return (len > 0.0001) ? (n / len) : float2(0.0, -1.0);
+    // Exact analytical rounded-box SDF gradient (zero corner creases or step banding!)
+    float rr = min(r, min(half_size.x, half_size.y));
+    float2 s = float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+    float2 q = abs(p) - half_size + rr;
+    float2 grad;
+    if (q.x > 0.0 || q.y > 0.0)
+    {
+        float2 w = max(q, 0.0);
+        float l = length(w);
+        grad = (l > 0.0001) ? (w / l) : float2(0.0, 1.0);
+    }
+    else
+    {
+        grad = (q.x > q.y) ? float2(1.0, 0.0) : float2(0.0, 1.0);
+    }
+    return grad * s;
 }
 
 float3 hsv_to_rgb(float3 c)
@@ -300,7 +315,9 @@ float4 ps_main(PSIn i) : SV_Target
         return float4(i.color.rgb, a);
     }
 
-    // 3: REAL OPTICAL LIQUID GLASS!
+    // 3: CLEAN REAL GPU OPTICAL FROSTED LIQUID GLASS
+    // Zero plastic double-ring halos, exact analytical normals, velvety dual-pass blur,
+    // subtle edge-only refraction + dispersion, crisp 1px specular rim, and dithered anti-banding.
     if (mode < 3.5)
     {
         float opacity = i.params0.w;
@@ -310,91 +327,74 @@ float4 ps_main(PSIn i) : SV_Target
         float spec_strength = i.params1.w;
         float fresnel_strength = i.params2.x;
         float vibrancy = i.params2.y;
-        float bevel_w = max(i.params2.z, 4.0);
+        float bevel_w = clamp(i.params2.z, 4.0, 14.0);
         float4 tint = i.params3;
 
         float d = sd_round_box(p, i.rect_half, radius);
         float mask = saturate(0.5 - d);
         if (mask <= 0.001) discard;
 
-        // Analytic outward surface normal of rounded glass slab
         float2 n = sd_round_box_normal(p, i.rect_half, radius);
-
-        // Curved optical meniscus height profile near the glass rim
         float edge_dist = max(-d, 0.0);
+
+        // Smooth cubic optical meniscus localized strictly to the thin outer glass bevel
         float bevel_t = saturate(1.0 - edge_dist / bevel_w);
-        // Smooth dome lens slope (steepest right near the outer lip, flat inside)
-        float lens_curve = pow(bevel_t, 2.15);
-        float meniscus_slope = sin(bevel_t * 1.5707963) * bevel_t;
+        float lens_curve = bevel_t * bevel_t * bevel_t;
 
         float2 screen_uv = i.screen_pos / res;
-        // Snell-inspired UV refraction bending background along the curved bevel!
-        float2 refract_offset = -n * (refraction_px * lens_curve) / res;
+        float2 refract_offset = -n * (refraction_px * 0.45 * lens_curve) / res;
         float2 uv_center = clamp(screen_uv + refract_offset, 0.002, 0.998);
 
-        // Spectral chromatic aberration (RGB prism dispersion along the curved rim!)
-        float2 ca_offset = n * (ca_strength * 2.2 * lens_curve) / res;
+        // Subtle optical RGB edge dispersion (only right on the curved lip)
+        float2 ca_offset = n * (ca_strength * 1.4 * lens_curve) / res;
         float2 uv_r = clamp(uv_center + ca_offset, 0.002, 0.998);
         float2 uv_b = clamp(uv_center - ca_offset, 0.002, 0.998);
 
-        // Sample BOTH sharp refracted scene AND velvety dual-blurred frosted scene
-        float3 sharp_rgb;
-        sharp_rgb.r = sharp_tex.Sample(linear_samp, uv_r).r;
-        sharp_rgb.g = sharp_tex.Sample(linear_samp, uv_center).g;
-        sharp_rgb.b = sharp_tex.Sample(linear_samp, uv_b).b;
+        float3 sharp_rgb = float3(
+            sharp_tex.Sample(linear_samp, uv_r).r,
+            sharp_tex.Sample(linear_samp, uv_center).g,
+            sharp_tex.Sample(linear_samp, uv_b).b
+        );
+        float3 blur_rgb = float3(
+            blur_tex.Sample(linear_samp, uv_r).r,
+            blur_tex.Sample(linear_samp, uv_center).g,
+            blur_tex.Sample(linear_samp, uv_b).b
+        );
 
-        float3 blur_rgb;
-        blur_rgb.r = blur_tex.Sample(linear_samp, uv_r).r;
-        blur_rgb.g = blur_tex.Sample(linear_samp, uv_center).g;
-        blur_rgb.b = blur_tex.Sample(linear_samp, uv_b).b;
-
-        // Real Liquid Glass stays crystal-refractant on the curved bevel and frosted inside!
-        float local_frost = saturate(frost * (1.0 - 0.52 * pow(bevel_t, 1.8)));
+        // Smooth frosted crystal core with slight clarity peek at the thin curved rim
+        float local_frost = saturate(0.18 + frost * 0.82 - 0.28 * lens_curve);
         float3 refracted = lerp(sharp_rgb, blur_rgb, local_frost);
 
-        // Vibrancy / saturation boost so backdrop colors glow richly behind glass
-        refracted = boost_vibrancy(refracted, vibrancy);
+        // Subtle vibrancy boost so real colors behind glass glow softly through the frost
+        refracted = boost_vibrancy(refracted, clamp(vibrancy, 1.0, 1.18));
 
-        // Subtle volumetric tint absorption
-        float3 glass_rgb = lerp(refracted, tint.rgb, tint.a);
+        // Clean volumetric glass tint absorption
+        float tint_amt = saturate(tint.a * (0.78 + 0.16 * frost));
+        float3 glass_rgb = lerp(refracted, tint.rgb, tint_amt);
 
-        // Subtle internal top-to-bottom ambient thickness shading
+        // Gentle satin top-light sheen (NO dark plastic bottom shadow!)
         float y_norm = saturate((p.y / max(i.rect_half.y, 1.0)) * 0.5 + 0.5);
-        glass_rgb += float3(1.0, 1.0, 1.0) * (1.0 - y_norm) * 0.055;
-        glass_rgb -= float3(0.02, 0.025, 0.04) * y_norm * 0.35;
+        float satin_top = pow(1.0 - y_norm, 2.2) * 0.032 * spec_strength;
+        glass_rgb += float3(1.0, 1.0, 1.0) * satin_top;
 
-        // 3D tilted surface normal for specular & Fresnel reflections
-        float3 n3 = normalize(float3(n.x * meniscus_slope * 1.65, n.y * meniscus_slope * 1.65, 1.0));
-        float3 view_dir = float3(0.0, 0.0, 1.0);
-        float ndotv = saturate(dot(n3, view_dir));
-        float fresnel = pow(1.0 - ndotv, 2.4) * fresnel_strength;
+        // Subtle soft Fresnel edge catch (very restrained so it looks like real glass, not neon)
+        float fresnel = pow(bevel_t, 3.0) * fresnel_strength * 0.075;
+        glass_rgb += float3(1.0, 1.0, 1.0) * fresnel;
 
-        // Primary directional skylight specular glint
-        float3 light_dir = normalize(float3(-0.55, -0.78, 0.55));
-        float3 half_vec = normalize(light_dir + view_dir);
-        float spec = pow(saturate(dot(n3, half_vec)), 22.0) * spec_strength;
+        // Soft cursor-proximity frosted reflection sheen
+        float2 to_cur = i.screen_pos - cursor_dir.xy;
+        float cur_glow = exp(-dot(to_cur, to_cur) / (240.0 * 240.0)) * 0.025 * spec_strength;
+        glass_rgb += float3(1.0, 1.0, 1.0) * cur_glow;
 
-        // Opposite cool rim bounce light (gives liquid thickness!)
-        float3 bounce_dir = normalize(float3(0.55, 0.72, 0.42));
-        float bounce = pow(saturate(dot(n3, bounce_dir)), 14.0) * spec_strength * 0.38;
+        // Razor-crisp 1px top-left lit glass hairline border
+        float border_mask = saturate(0.5 - d) - saturate(0.5 - (d + 1.0));
+        float light_dir_2d = saturate(dot(-n, normalize(float2(0.55, 0.83))) * 0.5 + 0.5);
+        float rim_a = i.color.a * border_mask * (0.42 + 0.58 * light_dir_2d);
+        glass_rgb = lerp(glass_rgb, lerp(i.color.rgb, float3(1.0, 1.0, 1.0), 0.35 * light_dir_2d), saturate(rim_a));
 
-        // Interactive cursor-reactive specular sheen across the glass surface!
-        float2 to_cursor = i.screen_pos - cursor_dir.xy;
-        float cur_dist = length(to_cursor);
-        float cur_glow = exp(-(cur_dist * cur_dist) / (210.0 * 210.0)) * (0.14 + 0.22 * bevel_t);
-
-        // Neutral optical Fresnel & specular glint (no rainbow/iridescent slop)
-        glass_rgb += float3(1.0, 1.0, 1.0) * (fresnel * 0.14 + spec * 0.42 + bounce * 0.18 + cur_glow * 0.35 * spec_strength);
-
-        // Crisp hairline specular border (brighter top-left, subtle bottom-right)
-        float border_mask = saturate(0.5 - d) - saturate(0.5 - (d + max(border_w, 1.0)));
-        float top_left = saturate(dot(-n, normalize(float2(0.65, 0.76))) * 0.5 + 0.55);
-        float rim_a = i.color.a * border_mask * (0.48 + 0.72 * top_left);
-        glass_rgb = lerp(glass_rgb, i.color.rgb * (0.9 + 0.4 * top_left), saturate(rim_a));
-
-        // Ultra-subtle inner bright lip highlight
-        float inner_lip = exp(-pow((edge_dist - 1.5) / 2.2, 2.0)) * 0.16 * top_left;
-        glass_rgb += float3(1.0, 1.0, 1.0) * inner_lip;
+        // Interleaved gradient noise dither to completely eliminate 8-bit dark-glass banding
+        float ign = frac(52.9829189 * frac(dot(i.screen_pos, float2(0.06711056, 0.00583715))));
+        glass_rgb += (ign - 0.5) * 0.0065;
 
         return float4(saturate(glass_rgb), mask * opacity);
     }

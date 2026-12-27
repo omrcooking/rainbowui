@@ -454,6 +454,26 @@ impl GraphicsBackend for Dx12Backend {
             0.0,
             1.0 / half_h as f32,
         ];
+        let blur_h2_consts = [
+            half_w as f32,
+            half_h as f32,
+            time,
+            style,
+            cur_x,
+            cur_y,
+            1.9 / half_w as f32,
+            0.0,
+        ];
+        let blur_v2_consts = [
+            half_w as f32,
+            half_h as f32,
+            time,
+            style,
+            cur_x,
+            cur_y,
+            0.0,
+            1.9 / half_h as f32,
+        ];
 
     let clear = ClearColor::new(
         ctx.theme.background.r,
@@ -580,6 +600,49 @@ impl GraphicsBackend for Dx12Backend {
                 raw_cmd.SetGraphicsRoot32BitConstants(0, 8, u32s.as_ptr().cast(), 0);
                 raw_cmd.DrawInstanced(3, 1, 0, 0);
             }
+            // Second ping-pong Gaussian pass (wider spread) for silky optical frost!
+            rec.texture_barrier(
+                &self.blur_rt,
+                ResourceState::RenderTarget,
+                ResourceState::PixelShaderResource,
+            )
+            .map_err(map_err)?;
+            rec.texture_barrier(
+                &self.blur_temp_rt,
+                ResourceState::PixelShaderResource,
+                ResourceState::RenderTarget,
+            )
+            .map_err(map_err)?;
+            rec.set_render_targets(&[rtv_bt], None).map_err(map_err)?;
+            // SAFETY: valid blur PSO & bound SRV heap.
+            unsafe {
+                let gpu = self.srv_heap.gpu_handle(SRV_BLUR).map_err(map_err)?;
+                raw_cmd.SetGraphicsRootDescriptorTable(1, gpu.raw());
+                let u32s: [u32; 8] = bytemuck::cast(blur_h2_consts);
+                raw_cmd.SetGraphicsRoot32BitConstants(0, 8, u32s.as_ptr().cast(), 0);
+                raw_cmd.DrawInstanced(3, 1, 0, 0);
+            }
+            rec.texture_barrier(
+                &self.blur_temp_rt,
+                ResourceState::RenderTarget,
+                ResourceState::PixelShaderResource,
+            )
+            .map_err(map_err)?;
+            rec.texture_barrier(
+                &self.blur_rt,
+                ResourceState::PixelShaderResource,
+                ResourceState::RenderTarget,
+            )
+            .map_err(map_err)?;
+            rec.set_render_targets(&[rtv_blur], None).map_err(map_err)?;
+            // SAFETY: valid blur PSO & bound SRV heap.
+            unsafe {
+                let gpu = self.srv_heap.gpu_handle(SRV_BLUR_TEMP).map_err(map_err)?;
+                raw_cmd.SetGraphicsRootDescriptorTable(1, gpu.raw());
+                let u32s: [u32; 8] = bytemuck::cast(blur_v2_consts);
+                raw_cmd.SetGraphicsRoot32BitConstants(0, 8, u32s.as_ptr().cast(), 0);
+                raw_cmd.DrawInstanced(3, 1, 0, 0);
+            }
         } else {
             rec.texture_barrier(
                 &self.blur_temp_rt,
@@ -697,6 +760,49 @@ impl GraphicsBackend for Dx12Backend {
                 let gpu = self.srv_heap.gpu_handle(SRV_BLUR_TEMP).map_err(map_err)?;
                 raw_cmd.SetGraphicsRootDescriptorTable(1, gpu.raw());
                 let u32s: [u32; 8] = bytemuck::cast(blur_v_consts);
+                raw_cmd.SetGraphicsRoot32BitConstants(0, 8, u32s.as_ptr().cast(), 0);
+                raw_cmd.DrawInstanced(3, 1, 0, 0);
+            }
+            // Second ping-pong Gaussian pass for silky Layer 1 dialog/dropdown frost!
+            rec.texture_barrier(
+                &self.blur_rt,
+                ResourceState::RenderTarget,
+                ResourceState::PixelShaderResource,
+            )
+            .map_err(map_err)?;
+            rec.texture_barrier(
+                &self.blur_temp_rt,
+                ResourceState::PixelShaderResource,
+                ResourceState::RenderTarget,
+            )
+            .map_err(map_err)?;
+            rec.set_render_targets(&[rtv_bt], None).map_err(map_err)?;
+            // SAFETY: valid blur PSO & bound SRV heap.
+            unsafe {
+                let gpu = self.srv_heap.gpu_handle(SRV_BLUR).map_err(map_err)?;
+                raw_cmd.SetGraphicsRootDescriptorTable(1, gpu.raw());
+                let u32s: [u32; 8] = bytemuck::cast(blur_h2_consts);
+                raw_cmd.SetGraphicsRoot32BitConstants(0, 8, u32s.as_ptr().cast(), 0);
+                raw_cmd.DrawInstanced(3, 1, 0, 0);
+            }
+            rec.texture_barrier(
+                &self.blur_temp_rt,
+                ResourceState::RenderTarget,
+                ResourceState::PixelShaderResource,
+            )
+            .map_err(map_err)?;
+            rec.texture_barrier(
+                &self.blur_rt,
+                ResourceState::PixelShaderResource,
+                ResourceState::RenderTarget,
+            )
+            .map_err(map_err)?;
+            rec.set_render_targets(&[rtv_blur], None).map_err(map_err)?;
+            // SAFETY: valid blur PSO & bound SRV heap.
+            unsafe {
+                let gpu = self.srv_heap.gpu_handle(SRV_BLUR_TEMP).map_err(map_err)?;
+                raw_cmd.SetGraphicsRootDescriptorTable(1, gpu.raw());
+                let u32s: [u32; 8] = bytemuck::cast(blur_v2_consts);
                 raw_cmd.SetGraphicsRoot32BitConstants(0, 8, u32s.as_ptr().cast(), 0);
                 raw_cmd.DrawInstanced(3, 1, 0, 0);
             }
