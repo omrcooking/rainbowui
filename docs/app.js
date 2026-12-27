@@ -176,17 +176,44 @@
     });
   });
 
-  // Active sidebar section tracking
+  // Active sidebar section tracking + vertical rainbow rail + dynamic section color
   const navLinks = document.querySelectorAll(".sidenav a");
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${entry.target.id}`));
-        }
+  const railSegs = document.querySelectorAll("#scrollRail .rail-seg");
+  const sections = Array.from(document.querySelectorAll("main .section"));
+
+  function activateSection(sec) {
+    if (!sec) return;
+    const id = sec.id;
+    const color = sec.dataset.sectionColor || "#ef4444";
+    html.style.setProperty("--section-accent", color);
+    navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${id}`));
+    railSegs.forEach((seg) => seg.classList.toggle("active", seg.dataset.railColor === color));
+  }
+
+  function updateSectionOnScroll() {
+    const marker = window.scrollY + window.innerHeight * 0.32;
+    let current = sections[0];
+    for (const sec of sections) {
+      if (sec.offsetTop <= marker) {
+        current = sec;
+      }
+    }
+    activateSection(current);
+  }
+
+  let scrollTick = false;
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!scrollTick) {
+        scrollTick = true;
+        requestAnimationFrame(() => {
+          updateSectionOnScroll();
+          scrollTick = false;
+        });
       }
     },
-    { rootMargin: "-25% 0px -65% 0px" }
+    { passive: true }
   );
-  document.querySelectorAll("main .section").forEach((sec) => observer.observe(sec));
+  updateSectionOnScroll();
 })();

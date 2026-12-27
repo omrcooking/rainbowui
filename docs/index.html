@@ -5,14 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>rainbowui — Immediate-mode Rust UI engine</title>
   <meta name="description" content="Immediate-mode Rust UI engine with analytical spring animations, toggleable Liquid Glass, DX12 (siftx12) and Vulkan (siftvulkan) backends, 50+ widgets, SVG/PNG/Video media atlas, and C-ABI DLL." />
-  <link rel="icon" type="image/svg+xml" href="logo.svg" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" type="image/svg+xml" href="logo.svg?v=3" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
+  <!-- Fixed vertical 4-color rainbow section rail -->
+  <nav class="scroll-rail" id="scrollRail" aria-label="Section color progress">
+    <a href="#workbench" class="rail-seg" data-rail-color="#ef4444" style="--seg-color: #ef4444;" title="Workbench &amp; Install"></a>
+    <a href="#components" class="rail-seg" data-rail-color="#f59e0b" style="--seg-color: #f59e0b;" title="Widget &amp; Feature Catalog"></a>
+    <a href="#backends" class="rail-seg" data-rail-color="#10b981" style="--seg-color: #10b981;" title="Backends &amp; Media Atlas"></a>
+    <a href="#ffi" class="rail-seg" data-rail-color="#0ea5e9" style="--seg-color: #0ea5e9;" title="C-ABI DLL"></a>
+  </nav>
+
   <header class="topbar">
     <div class="topbar-left">
       <a class="brand" href="#workbench">
-        <img src="logo.svg" alt="" class="brand-logo" width="24" height="24" />
+        <img src="logo.svg?v=3" alt="" class="brand-logo" width="24" height="24" />
         <span>rainbowui</span>
       </a>
       <span class="ver">v0.1.0</span>
@@ -54,7 +62,7 @@
 
     <main class="content">
       <!-- Live interactive workbench (replaces generic hero + 3-card grid) -->
-      <section id="workbench" class="section workbench-section">
+      <section id="workbench" class="section workbench-section" data-section-color="#ef4444">
         <div class="intro-row">
           <div>
             <h1>Immediate-mode UI in Rust with real optical glass you can turn off.</h1>
@@ -154,19 +162,19 @@
               <div class="tab-pane" data-pane="2">
                 <div class="icon-strip" aria-label="Built-in SVG icon strip">
                   <button type="button" class="ic-btn" title="Play" aria-label="Play">
-                    <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
                   </button>
                   <button type="button" class="ic-btn" title="Pause" aria-label="Pause">
-                    <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4.5" height="16" rx="1" fill="currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" fill="currentColor"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24"><rect x="6" y="4" width="4.5" height="16" rx="1" fill="currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" fill="currentColor"/></svg>
                   </button>
                   <button type="button" class="ic-btn" title="Repeat" aria-label="Repeat">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
                   </button>
                   <button type="button" class="ic-btn" title="Layers" aria-label="Layers">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                   </button>
                   <button type="button" class="ic-btn" title="Settings" aria-label="Settings">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
                   </button>
                 </div>
                 <div class="progress-wrap">
@@ -183,7 +191,7 @@
       </section>
 
       <!-- Install & minimal example -->
-      <section id="install" class="section">
+      <section id="install" class="section" data-section-color="#ef4444">
         <div class="sec-head">
           <h2>Install and run</h2>
           <p>Runs with a single dependency entry on Windows (DirectX 12) and Linux (Vulkan). Build the showcase app or embed the immediate-mode loop directly.</p>
@@ -231,14 +239,14 @@ fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
       </section>
 
       <!-- Component catalog (filterable ledger, not uniform cards!) -->
-      <section id="components" class="section">
+      <section id="components" class="section" data-section-color="#f59e0b">
         <div class="sec-head">
           <h2>Widget &amp; feature catalog</h2>
           <p>Searchable index of every immediate-mode widget, virtualized list, search control, box-model margin container, style token, and GPU optimization built into <code>rainbowui</code>.</p>
         </div>
 
         <div class="search-wrap" role="search">
-          <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="search" id="catalogSearch" placeholder="Search widgets, lists, margin, culling, themes..." autocomplete="off" aria-label="Search widget catalog" />
           <span class="search-count" id="catalogCount">25 groups</span>
           <button type="button" class="search-clear" id="catalogClear" hidden aria-label="Clear search">&times;</button>
@@ -388,7 +396,7 @@ fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
       </section>
 
       <!-- Backends table -->
-      <section id="backends" class="section">
+      <section id="backends" class="section" data-section-color="#10b981">
         <div class="sec-head">
           <h2>Graphics backends</h2>
           <p>Platform rendering stays thin and memory-safe through <code>siftx12</code> and <code>siftvulkan</code>.</p>
@@ -435,7 +443,7 @@ fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
       </section>
 
       <!-- Media & DLL -->
-      <section id="media" class="section">
+      <section id="media" class="section" data-section-color="#10b981">
         <div class="sec-head">
           <h2>Media atlas and memory model</h2>
           <p>Icons, photos, and streaming video frames share one <code>1024 × 1024</code> RGBA8 shelf-packed texture. Updating a single video frame or newly rasterized icon uploads only its dirty bounding rectangle into the main frame command list, eliminating extra pipeline flushes and keeping idle overhead low.</p>
@@ -456,7 +464,7 @@ fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
         </div>
       </section>
 
-      <section id="ffi" class="section">
+      <section id="ffi" class="section" data-section-color="#0ea5e9">
         <div class="sec-head">
           <h2>C-ABI DLL</h2>
           <p><code>build.rs</code> generates <code>rainbowui.h</code> and <code>rainbowui.def</code> into <code>OUT_DIR</code> and builds a 346 KB native library (<code>rainbowui.dll</code> / <code>librainbowui.so</code>) alongside the Rust <code>rlib</code>.</p>
@@ -492,6 +500,6 @@ float        rainbowui_context_fps(const RainbowContext* ctx);</code></pre>
     </main>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
