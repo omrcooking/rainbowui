@@ -432,16 +432,16 @@ h1 {
   background-size: 40px 40px;
 }
 
-/* Horizontal 4-band flowing spectrum behind the draggable glass window */
+/* Horizontal slightly angled 4-band flowing spectrum behind the draggable glass window */
 .stage-rainbow {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -10%;
+  right: -10%;
   top: 50%;
   height: 152px;
   display: grid;
   grid-template-rows: repeat(4, 1fr);
-  transform: translateY(-50%);
+  transform: translateY(-50%) rotate(-6deg);
   opacity: 0.78;
   pointer-events: none;
   overflow: hidden;
