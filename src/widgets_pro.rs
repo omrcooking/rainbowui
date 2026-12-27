@@ -269,14 +269,12 @@ pub fn search_box_with_count(
     let text_clip = Rect::new(text_x, rect.y, (right_edge - text_x).max(0.0), h);
     ctx.draw.push_clip(text_clip);
     let font_size = ctx.theme.font_size - 1.0;
-    let (_, th) = ctx.font.measure_text("Ag", font_size);
-    let ty = rect.y + (h - th) * 0.5 - 1.0;
     if query.is_empty() {
         ctx.draw
-            .add_text(&mut ctx.font, Vec2::new(text_x, ty), font_size, ctx.theme.text_muted, placeholder);
+            .add_text_vcenter(&mut ctx.font, text_x, rect.center().y, font_size, ctx.theme.text_muted, placeholder);
     } else {
         ctx.draw
-            .add_text(&mut ctx.font, Vec2::new(text_x, ty), font_size, ctx.theme.text_primary, query);
+            .add_text_vcenter(&mut ctx.font, text_x, rect.center().y, font_size, ctx.theme.text_primary, query);
     }
     if resp.focused {
         let blink = (ctx.anim.cycle(2.0) * PI * 2.0).sin() > -0.1;
@@ -515,9 +513,10 @@ pub fn list_view(
             ctx.draw.add_rect_filled(r, 5.0, ctx.effective_accent().mul_alpha(0.22));
             ctx.draw.add_rect_filled(Rect::new(r.x + 2.0, r.y + 6.0, 3.0, r.h - 12.0), 1.5, ctx.effective_accent());
         }
-        ctx.draw.add_text(
+        ctx.draw.add_text_vcenter(
             &mut ctx.font,
-            Vec2::new(r.x + 12.0, r.y + 6.0),
+            r.x + 12.0,
+            r.center().y,
             ctx.theme.font_size - 1.5,
             if is_sel { ctx.theme.text_primary } else { ctx.theme.text_secondary },
             items[orig],
@@ -1292,7 +1291,7 @@ pub fn filter_bar(ctx: &mut Context, id_label: &str, filters: &[&str], selected:
     let mut x = r.x;
     let mut changed = false;
     for (i, label) in filters.iter().enumerate() {
-        let (tw, th) = ctx.font.measure_text(label, 12.0);
+        let (tw, _th) = ctx.font.measure_text(label, 12.0);
         let cw = tw + 18.0;
         let cr = Rect::new(x, r.y, cw, r.h);
         if cr.right() > r.right() {
@@ -1308,9 +1307,9 @@ pub fn filter_bar(ctx: &mut Context, id_label: &str, filters: &[&str], selected:
             1.0,
             if active { ctx.effective_accent() } else { ctx.theme.border_solid },
         );
-        ctx.draw.add_text(
+        ctx.draw.add_text_centered(
             &mut ctx.font,
-            Vec2::new(cr.x + 9.0, cr.center().y - th * 0.5 - 1.0),
+            cr,
             12.0,
             if active { ctx.theme.accent_text } else { ctx.theme.text_secondary },
             label,
@@ -1755,6 +1754,5 @@ pub fn countdown_ring(ctx: &mut Context, label: &str, remaining_frac: f32, radiu
         PI * 2.0 * remaining_frac.clamp(0.0, 1.0),
         ctx.effective_accent(),
     );
-    let (lw, lh) = ctx.font.measure_text(label, 12.0);
-    ctx.draw.add_text(&mut ctx.font, Vec2::new(c.x - lw * 0.5, c.y - lh * 0.5 - 1.0), 12.0, ctx.theme.text_primary, label);
+    ctx.draw.add_text_centered(&mut ctx.font, r, 12.0, ctx.theme.text_primary, label);
 }

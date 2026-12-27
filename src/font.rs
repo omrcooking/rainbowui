@@ -133,6 +133,34 @@ impl FontAtlas {
         (px * 1.32).ceil()
     }
 
+    /// Returns the true rasterized capital-letter height (`'H'`) at `size` so text
+    /// can be optically centered vertically inside buttons, badges, checkboxes, and inputs.
+    pub fn cap_height(&mut self, size: f32) -> f32 {
+        let g = self.glyph('H', size);
+        if g.h > 0 {
+            g.h as f32
+        } else {
+            (size.round().clamp(8.0, 72.0) * 0.70).round()
+        }
+    }
+
+    /// Computes the exact top-left `pos.y` to pass to `DrawList::add_text` so the visual
+    /// cap-height center of a single line lands dead-center on `center_y`.
+    pub fn centered_text_y(&mut self, center_y: f32, size: f32) -> f32 {
+        let asc = self.ascent(size);
+        let cap = self.cap_height(size);
+        (center_y - asc + cap * 0.5).round()
+    }
+
+    /// Computes the exact top-left position so `text` is optically centered both
+    /// horizontally and vertically inside `rect`.
+    pub fn centered_text_pos(&mut self, rect: crate::math::Rect, text: &str, size: f32) -> crate::math::Vec2 {
+        let (tw, _) = self.measure_text(text, size);
+        let x = (rect.center().x - tw * 0.5).round();
+        let y = self.centered_text_y(rect.center().y, size);
+        crate::math::Vec2::new(x, y)
+    }
+
     /// Creates a guaranteed dependency-free fallback bitmap font atlas.
     pub fn new_fallback() -> Self {
         let mut atlas = Self::empty("builtin-5x7".to_string(), None);

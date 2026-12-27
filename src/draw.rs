@@ -689,6 +689,33 @@ impl DrawList {
         max_w.max(cursor_x - origin_x)
     }
 
+    /// Draws single-line text optically centered BOTH horizontally and vertically inside `rect`.
+    pub fn add_text_centered(
+        &mut self,
+        atlas: &mut FontAtlas,
+        rect: Rect,
+        size: f32,
+        color: Color,
+        text: &str,
+    ) -> f32 {
+        let pos = atlas.centered_text_pos(rect, text, size);
+        self.add_text(atlas, pos, size, color, text)
+    }
+
+    /// Draws single-line text left-aligned at `x` and optically centered vertically on `center_y`.
+    pub fn add_text_vcenter(
+        &mut self,
+        atlas: &mut FontAtlas,
+        x: f32,
+        center_y: f32,
+        size: f32,
+        color: Color,
+        text: &str,
+    ) -> f32 {
+        let y = atlas.centered_text_y(center_y, size);
+        self.add_text(atlas, Vec2::new(x, y), size, color, text)
+    }
+
     /// Draws a filled convex polygon (for sliders, triangles, area fills beneath sparklines).
     pub fn add_triangle(&mut self, a: Vec2, b: Vec2, c: Vec2, color: Color) {
         if color.a <= 0.001 {

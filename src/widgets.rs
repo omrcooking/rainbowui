@@ -171,10 +171,11 @@ pub fn window(
         ctx.theme.text_muted.mul_alpha(0.65 * intro_alpha),
     );
 
-    // Title text
-    ctx.draw.add_text(
+    // Title text (optically centered in title bar)
+    ctx.draw.add_text_vcenter(
         &mut ctx.font,
-        Vec2::new(win_rect.x + 30.0, win_rect.y + 11.0),
+        win_rect.x + 30.0,
+        dot_y,
         ctx.theme.title_size,
         ctx.theme.text_primary.mul_alpha(intro_alpha),
         title,
@@ -210,7 +211,14 @@ pub fn window(
             (win_rect.w - pad.horizontal() - 6.0).max(20.0),
             (win_rect.h - title_h - pad.bottom.max(20.0)).max(0.0),
         );
-        ctx.draw.push_clip(inner);
+        // Allow 2px horizontal clip bleed so glyphs with negative xmin (`U`, `P`, `R`, `W`)
+        // never clip their leftmost anti-aliased pixel column against the window edge.
+        ctx.draw.push_clip(Rect::new(
+            inner.x - 2.0,
+            inner.y,
+            inner.w + 4.0,
+            inner.h,
+        ));
         ctx.push_id(title);
 
         let scroll_id = id.with("__scroll_y");
@@ -741,12 +749,10 @@ pub fn button_styled(
     } else {
         ctx.theme.text_primary
     };
-    ctx.draw.add_text(
+    let _ = tw;
+    ctx.draw.add_text_centered(
         &mut ctx.font,
-        Vec2::new(
-            visual.center().x - tw * 0.5,
-            visual.center().y - size * 0.62,
-        ),
+        visual,
         size,
         text_col,
         text,
@@ -775,10 +781,11 @@ pub fn toggle_switch(ctx: &mut Context, label: &str, value: &mut bool) -> bool {
     let hover = ctx.anim.animate_bool(id.with("__h"), resp.hovered, 15.0);
     let press = ctx.anim.animate_bool(id.with("__p"), resp.held, 22.0);
 
-    // Label on the left
-    ctx.draw.add_text(
+    // Label on the left (optically centered on row)
+    ctx.draw.add_text_vcenter(
         &mut ctx.font,
-        Vec2::new(rect.x, rect.center().y - ctx.theme.font_size * 0.62),
+        rect.x,
+        rect.center().y,
         ctx.theme.font_size,
         ctx.theme.text_primary,
         label,
@@ -890,9 +897,10 @@ pub fn checkbox(ctx: &mut Context, label: &str, value: &mut bool) -> bool {
         }
     }
 
-    ctx.draw.add_text(
+    ctx.draw.add_text_vcenter(
         &mut ctx.font,
-        Vec2::new(rect.x + 30.0, rect.center().y - ctx.theme.font_size * 0.62),
+        rect.x + 30.0,
+        b_rect.center().y,
         ctx.theme.font_size,
         ctx.theme.text_primary,
         label,
@@ -920,9 +928,10 @@ pub fn radio_button(ctx: &mut Context, label: &str, selected: bool) -> bool {
             .add_circle_filled(center, 5.2 * sel.clamp(0.0, 1.25), ctx.theme.accent);
     }
 
-    ctx.draw.add_text(
+    ctx.draw.add_text_vcenter(
         &mut ctx.font,
-        Vec2::new(rect.x + 28.0, rect.center().y - ctx.theme.font_size * 0.62),
+        rect.x + 28.0,
+        center.y,
         ctx.theme.font_size,
         ctx.theme.text_primary,
         label,
@@ -1335,9 +1344,10 @@ fn text_input_inner(
     } else {
         (shown.as_str(), ctx.theme.text_primary)
     };
-    let tw = ctx.draw.add_text(
+    let tw = ctx.draw.add_text_vcenter(
         &mut ctx.font,
-        Vec2::new(field.x + 12.0, field.y + 9.0),
+        field.x + 12.0,
+        field.center().y,
         ctx.theme.font_size,
         draw_col,
         draw_str,
@@ -1413,10 +1423,9 @@ pub fn segmented_control(ctx: &mut Context, id_label: &str, items: &[&str], sele
         let active = if i == sel_clamped { 1.0 } else { 0.0 };
         let t = ctx.anim.animate_float(id.with("__sel").with_index(i), active, 14.0);
         let col = ctx.theme.text_muted.lerp(ctx.theme.text_primary, t);
-        let (tw, _) = ctx.font.measure_text(label, ctx.theme.font_size);
-        ctx.draw.add_text(
+        ctx.draw.add_text_centered(
             &mut ctx.font,
-            Vec2::new(seg_rect.center().x - tw * 0.5, seg_rect.y + 7.0),
+            seg_rect,
             ctx.theme.font_size,
             col,
             label,
@@ -1459,9 +1468,10 @@ pub fn combo_box(ctx: &mut Context, label: &str, items: &[&str], selected: &mut 
         Color::rgba(1.0, 1.0, 1.0, 0.16 + hover * 0.2),
     );
     let cur_label = items.get(*selected).copied().unwrap_or("Select...");
-    ctx.draw.add_text(
+    ctx.draw.add_text_vcenter(
         &mut ctx.font,
-        Vec2::new(btn.x + 12.0, btn.y + 9.0),
+        btn.x + 12.0,
+        btn.center().y,
         ctx.theme.font_size,
         ctx.theme.text_primary,
         cur_label,
@@ -1517,9 +1527,10 @@ pub fn combo_box(ctx: &mut Context, label: &str, items: &[&str], selected: &mut 
                 ctx.draw
                     .add_rect_filled(ir, 8.0, Color::rgba(1.0, 1.0, 1.0, 0.12 * ih));
             }
-            ctx.draw.add_text(
+            ctx.draw.add_text_vcenter(
                 &mut ctx.font,
-                Vec2::new(ir.x + 10.0, ir.y + 7.5),
+                ir.x + 10.0,
+                ir.center().y,
                 ctx.theme.font_size,
                 ctx.theme.text_primary,
                 item,
