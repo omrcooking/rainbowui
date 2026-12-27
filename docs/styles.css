@@ -139,6 +139,28 @@ button {
   border-bottom: 1px solid var(--border);
 }
 
+/* Playful 4-color rainbow stripe (blue, yellow, red, green) under topbar */
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: linear-gradient(
+    to right,
+    #3b82f6 0%,
+    #3b82f6 25%,
+    #facc15 25%,
+    #facc15 50%,
+    #ef4444 50%,
+    #ef4444 75%,
+    #22c55e 75%,
+    #22c55e 100%
+  );
+  pointer-events: none;
+}
+
 html[data-glass="on"] .topbar {
   background: var(--glass-bg);
   backdrop-filter: blur(18px);
@@ -389,6 +411,29 @@ h1 {
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* Crisp 4-band rainbow (blue, yellow, red, green) visible behind the draggable glass window */
+.stage-rainbow {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 50%;
+  height: 156px;
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  transform: translateY(-50%) rotate(-12deg);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.stage-rainbow span:nth-child(1) { background: #3b82f6; }
+.stage-rainbow span:nth-child(2) { background: #facc15; }
+.stage-rainbow span:nth-child(3) { background: #ef4444; }
+.stage-rainbow span:nth-child(4) { background: #22c55e; }
+
+html[data-theme="paper"] .stage-rainbow {
+  opacity: 0.62;
 }
 
 .stage-ring {
