@@ -1,5 +1,5 @@
-use maxyui::prelude::*;
-use maxyui::{AnimStore, Color, FontAtlas, Id, MouseButton, SpringConfig};
+use rainbowui::prelude::*;
+use rainbowui::{AnimStore, Color, FontAtlas, Id, MouseButton, SpringConfig};
 
 #[test]
 fn spring_converges_smoothly_to_target() {
@@ -45,7 +45,7 @@ fn color_hsv_roundtrip() {
 #[test]
 fn fallback_font_rasterizes_and_measures() {
     let mut atlas = FontAtlas::new_fallback();
-    let (w, h) = atlas.measure_text("MAXYUI", 16.0);
+    let (w, h) = atlas.measure_text("RAINBOWUI", 16.0);
     assert!(w > 20.0 && h > 10.0);
     assert!(atlas.dirty);
 }
@@ -53,7 +53,7 @@ fn fallback_font_rasterizes_and_measures() {
 #[test]
 fn glyphs_snap_to_integer_pixels_with_clean_border() {
     let mut atlas = FontAtlas::new_system();
-    let mut draw = maxyui::DrawList::new();
+    let mut draw = rainbowui::DrawList::new();
     draw.clear(Rect::new(0.0, 0.0, 800.0, 600.0));
     draw.add_text(&mut atlas, Vec2::new(10.3, 20.7), 14.0, Color::WHITE, "HgQpİğŞç");
     assert!(!draw.vertices.is_empty());
@@ -133,7 +133,7 @@ fn glass_morphism_toggle_switches_surface_mode() {
 
 #[test]
 fn svg_png_and_video_media_atlas_work() {
-    use maxyui::{MediaAtlas, VideoPlayer, icons};
+    use rainbowui::{MediaAtlas, VideoPlayer, icons};
 
     let mut atlas = MediaAtlas::new();
     let svg = atlas.load_svg(icons::SETTINGS, 24).expect("svg rasterize");
@@ -230,7 +230,7 @@ fn extended_widgets_and_analytical_spring_work() {
 fn hlsl_shaders_compile_cleanly_on_windows() {
     #[cfg(target_os = "windows")]
     {
-        use maxyui::backend::dx12::shaders::{BACKDROP_HLSL, BLUR_HLSL, UI_HLSL};
+        use rainbowui::backend::dx12::shaders::{BACKDROP_HLSL, BLUR_HLSL, UI_HLSL};
         use siftx12::{ShaderStage, compile_hlsl};
 
         compile_hlsl(BACKDROP_HLSL, "vs_main", ShaderStage::Vertex, false)

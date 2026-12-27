@@ -1,8 +1,8 @@
-//! Platform-agnostic input state for `maxyui`.
+//! Platform-agnostic input state for `rainbowui`.
 
 use crate::math::Vec2;
 
-/// Mouse buttons tracked by `maxyui`.
+/// Mouse buttons tracked by `rainbowui`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MouseButton {
     Left,

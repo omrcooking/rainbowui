@@ -64,7 +64,7 @@ impl Default for GlassMaterial {
     }
 }
 
-/// Complete design system tokens for `maxyui`.
+/// Complete design system tokens for `rainbowui`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Theme {
     pub preset: ThemePreset,

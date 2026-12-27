@@ -36,7 +36,7 @@
     frostOut.textContent = `${px} px`;
   });
 
-  // Draggable simulated maxyui window (1:1 pointer tracking)
+  // Draggable simulated rainbowui window (1:1 pointer tracking)
   const stage = document.getElementById("stage");
   const win = document.getElementById("demoWin");
   const dragBar = document.getElementById("demoWinDrag");

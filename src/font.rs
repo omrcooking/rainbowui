@@ -301,7 +301,7 @@ impl FontAtlas {
     }
 }
 
-/// Minimal fallback 5×7 ASCII bitmap rasterizer so `maxyui` always renders legible text
+/// Minimal fallback 5×7 ASCII bitmap rasterizer so `rainbowui` always renders legible text
 /// even in bare containers with no installed TTF fonts.
 fn rasterize_fallback_5x7(ch: char, size: f32) -> (u32, u32, Vec<u8>) {
     if ch == ' ' {

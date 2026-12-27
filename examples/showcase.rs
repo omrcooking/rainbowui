@@ -1,7 +1,7 @@
-//! Interactive `maxyui` showcase with toggleable Liquid Glass morphism,
+//! Interactive `rainbowui` showcase with toggleable Liquid Glass morphism,
 //! clean neutral matte themes, zero AI-slop gradients, and all immediate-mode widgets.
 
-use maxyui::prelude::*;
+use rainbowui::prelude::*;
 
 struct DemoState {
     theme_idx: usize,
@@ -64,7 +64,7 @@ impl Default for DemoState {
             checkbox_b: false,
             radio_mode: 1,
             dropdown_idx: 0,
-            username: String::from("maxy_dev"),
+            username: String::from("rainbow_dev"),
             password: String::from("secret123"),
             accent_color: Color::hex(0xE4E4E7),
             use_custom_accent: false,
@@ -134,15 +134,15 @@ fn main() {
     let mut state = DemoState::default();
     let args: Vec<String> = std::env::args().collect();
     let backend = if args.windows(2).any(|w| w[0] == "--backend" && w[1].eq_ignore_ascii_case("vulkan")) {
-        maxyui::PreferredBackend::Vulkan
+        rainbowui::PreferredBackend::Vulkan
     } else if args.windows(2).any(|w| w[0] == "--backend" && w[1].eq_ignore_ascii_case("dx12")) {
-        maxyui::PreferredBackend::DirectX12
+        rainbowui::PreferredBackend::DirectX12
     } else {
-        maxyui::PreferredBackend::Auto
+        rainbowui::PreferredBackend::Auto
     };
 
     let cfg = AppConfig {
-        title: String::from("maxyui"),
+        title: String::from("rainbowui"),
         width: 1320,
         height: 820,
         custom_title_bar: true,
@@ -150,7 +150,7 @@ fn main() {
         backend,
     };
 
-    let res = maxyui::run(cfg, move |ctx| {
+    let res = rainbowui::run(cfg, move |ctx| {
         if state.auto_telemetry {
             // Update bars & progress continuously every frame for silky native-Hz motion!
             let t = ctx.anim.time as f32;
@@ -198,7 +198,7 @@ fn main() {
         let glass_tag = if state.glass_enabled { "Glass ON" } else { "Matte Solid" };
         ctx.title_bar_status = format!(
             "{}  ·  {}  ·  {:.0} FPS",
-            maxyui::default_backend_kind().name(),
+            rainbowui::default_backend_kind().name(),
             glass_tag,
             ctx.fps_smoothed,
         );
@@ -357,7 +357,7 @@ fn main() {
 
                         widgets::card(ui, "png_card", |ui| {
                             widgets::label(ui, "PNG Image (decoded via image crate)");
-                            let png_id = maxyui::Id::new("sample_png");
+                            let png_id = rainbowui::Id::new("sample_png");
                             if let Some(h) = ui.media.load_image_bytes(png_id, &state.sample_png_bytes, 512) {
                                 let w = ui.layout().available_width();
                                 widgets::image_view(ui, h, Vec2::new(w, w * 9.0 / 16.0), 8.0);
@@ -380,7 +380,7 @@ fn main() {
                                 state.show_alert = false;
                             }
                         }
-                        let _ = widgets_extra::breadcrumb(ui, "bc", &["maxyui", "src", "widgets"]);
+                        let _ = widgets_extra::breadcrumb(ui, "bc", &["rainbowui", "src", "widgets"]);
                         widgets_extra::stepper(ui, "stp", &["Init", "Build", "Test", "Ship"], &mut state.step);
 
                         let headers = ["Module", "Type", "State"];
@@ -540,6 +540,6 @@ fn main() {
     });
 
     if let Err(err) = res {
-        eprintln!("[maxyui] Fatal error: {err}");
+        eprintln!("[rainbowui] Fatal error: {err}");
     }
 }

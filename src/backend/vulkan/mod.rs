@@ -79,7 +79,7 @@ impl VulkanBackend {
         let height = height.max(1);
 
         let entry = Entry::load().map_err(init_err)?;
-        let instance = Instance::new(&entry, &InstanceDesc::new("maxyui")).map_err(init_err)?;
+        let instance = Instance::new(&entry, &InstanceDesc::new("rainbowui")).map_err(init_err)?;
         let physical = instance.select_best_physical_device().map_err(init_err)?;
         let p_info = physical.info();
         let qf = physical
@@ -154,7 +154,7 @@ impl VulkanBackend {
         };
 
         let entry = Entry::load().map_err(init_err)?;
-        let inst_desc = InstanceDesc::new("maxyui")
+        let inst_desc = InstanceDesc::new("rainbowui")
             .with_extension("VK_KHR_surface")
             .with_extension("VK_KHR_win32_surface");
         let instance = Instance::new(&entry, &inst_desc).map_err(init_err)?;

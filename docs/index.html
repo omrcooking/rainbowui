@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>maxyui — Immediate-mode Rust UI engine</title>
+  <title>rainbowui — Immediate-mode Rust UI engine</title>
   <meta name="description" content="Immediate-mode Rust UI engine with analytical spring animations, toggleable Liquid Glass, DX12 (siftx12) and Vulkan (siftvulkan) backends, 50+ widgets, SVG/PNG/Video media atlas, and C-ABI DLL." />
   <link rel="icon" type="image/svg+xml" href="logo.svg" />
   <link rel="stylesheet" href="styles.css" />
@@ -13,7 +13,7 @@
     <div class="topbar-left">
       <a class="brand" href="#workbench">
         <img src="logo.svg" alt="" class="brand-logo" width="24" height="24" />
-        <span>maxyui</span>
+        <span>rainbowui</span>
       </a>
       <span class="ver">v0.1.0</span>
     </div>
@@ -45,9 +45,9 @@
       <div class="sidebar-meta">
         <p class="side-note">Immediate-mode UI for Rust. Redraws every frame on DX12 and Vulkan with optional frosted refraction.</p>
         <div class="side-links">
-          <a href="https://crates.io/crates/maxyui" target="_blank" rel="noreferrer">crates.io</a>
-          <a href="https://docs.rs/maxyui" target="_blank" rel="noreferrer">docs.rs</a>
-          <a href="https://github.com/omrcooking/maxyui" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://crates.io/crates/rainbowui" target="_blank" rel="noreferrer">crates.io</a>
+          <a href="https://docs.rs/rainbowui" target="_blank" rel="noreferrer">docs.rs</a>
+          <a href="https://github.com/omrcooking/rainbowui" target="_blank" rel="noreferrer">GitHub</a>
         </div>
       </div>
     </aside>
@@ -61,12 +61,12 @@
             <p class="lead">Built on <code>siftx12</code> (Windows DX12) and <code>siftvulkan</code> (Windows and Linux Vulkan). Analytical damped springs, Semibold pixel-snapped text, 50+ widgets, SVG/PNG/Video atlas, and a C-ABI DLL in one crate.</p>
           </div>
           <div class="install-pill">
-            <code id="cargoCmd">cargo add maxyui</code>
-            <button type="button" class="copy-btn" data-copy="cargo add maxyui">Copy</button>
+            <code id="cargoCmd">cargo add rainbowui</code>
+            <button type="button" class="copy-btn" data-copy="cargo add rainbowui">Copy</button>
           </div>
         </div>
 
-        <div class="stage" id="stage" aria-label="Interactive maxyui workbench preview">
+        <div class="stage" id="stage" aria-label="Interactive rainbowui workbench preview">
           <div class="stage-grid" aria-hidden="true"></div>
           <div class="stage-rainbow" aria-hidden="true">
             <span></span><span></span><span></span><span></span>
@@ -75,14 +75,14 @@
           <div class="stage-ring stage-ring-b" aria-hidden="true"></div>
           <span class="stage-hint">Drag the window across the drafting lines to test glass refraction</span>
 
-          <!-- Draggable simulated maxyui window -->
-          <div class="maxy-win" id="demoWin" style="left: 42px; top: 44px;">
-            <div class="maxy-titlebar" id="demoWinDrag">
+          <!-- Draggable simulated rainbowui window -->
+          <div class="rainbow-win" id="demoWin" style="left: 42px; top: 44px;">
+            <div class="rainbow-titlebar" id="demoWinDrag">
               <span class="grip-dot" aria-hidden="true"></span>
-              <span class="maxy-title">Controls</span>
-              <span class="maxy-meta" id="winModeTag">Glass on</span>
+              <span class="rainbow-title">Controls</span>
+              <span class="rainbow-meta" id="winModeTag">Glass on</span>
             </div>
-            <div class="maxy-body">
+            <div class="rainbow-body">
               <div class="segmented" role="tablist" aria-label="Workbench panel tabs">
                 <span class="seg-pill" id="segPill" aria-hidden="true"></span>
                 <button type="button" role="tab" aria-selected="true" data-tab="0">Widgets</button>
@@ -108,7 +108,7 @@
 
                 <label class="ctrl-row">
                   <span>Check option</span>
-                  <input type="checkbox" class="maxy-check" checked />
+                  <input type="checkbox" class="rainbow-check" checked />
                 </label>
 
                 <div class="btn-row">
@@ -194,13 +194,13 @@
             <span>main.rs</span>
             <button type="button" class="copy-btn" data-copy-target="snippetMain">Copy</button>
           </div>
-          <pre><code id="snippetMain">use maxyui::prelude::*;
+          <pre><code id="snippetMain">use rainbowui::prelude::*;
 
-fn main() -&gt; Result&lt;(), maxyui::BackendError&gt; {
+fn main() -&gt; Result&lt;(), rainbowui::BackendError&gt; {
     let mut glass = true;
     let mut gain = 0.65_f32;
 
-    maxyui::run(AppConfig::default(), move |ctx| {
+    rainbowui::run(AppConfig::default(), move |ctx| {
         ctx.theme.glass_enabled = glass;
 
         widgets::window(ctx, "Inspector", Vec2::new(32.0, 64.0), Vec2::new(320.0, 260.0), |ui| {
@@ -394,34 +394,34 @@ fn main() -&gt; Result&lt;(), maxyui::BackendError&gt; {
       <section id="ffi" class="section">
         <div class="sec-head">
           <h2>C-ABI DLL</h2>
-          <p><code>build.rs</code> generates <code>maxyui.h</code> and <code>maxyui.def</code> into <code>OUT_DIR</code> and builds a 346 KB native library (<code>maxyui.dll</code> / <code>libmaxyui.so</code>) alongside the Rust <code>rlib</code>.</p>
+          <p><code>build.rs</code> generates <code>rainbowui.h</code> and <code>rainbowui.def</code> into <code>OUT_DIR</code> and builds a 346 KB native library (<code>rainbowui.dll</code> / <code>librainbowui.so</code>) alongside the Rust <code>rlib</code>.</p>
         </div>
 
         <div class="code-panel">
           <div class="code-bar">
-            <span>maxyui.h</span>
+            <span>rainbowui.h</span>
             <button type="button" class="copy-btn" data-copy-target="snippetHeader">Copy</button>
           </div>
-          <pre><code id="snippetHeader">typedef struct MaxyContext MaxyContext;
+          <pre><code id="snippetHeader">typedef struct RainbowContext RainbowContext;
 
-const char*  maxyui_version(void);
-const char*  maxyui_backend_name(void);
-MaxyContext* maxyui_context_new(void);
-void         maxyui_context_free(MaxyContext* ctx);
-void         maxyui_context_begin_frame(MaxyContext* ctx, float width, float height, float dt);
-void         maxyui_context_end_frame(MaxyContext* ctx);
-void         maxyui_context_set_glass_enabled(MaxyContext* ctx, bool enabled);
-bool         maxyui_context_glass_enabled(const MaxyContext* ctx);
-uint32_t     maxyui_context_vertex_count(const MaxyContext* ctx);
-float        maxyui_context_fps(const MaxyContext* ctx);</code></pre>
+const char*  rainbowui_version(void);
+const char*  rainbowui_backend_name(void);
+RainbowContext* rainbowui_context_new(void);
+void         rainbowui_context_free(RainbowContext* ctx);
+void         rainbowui_context_begin_frame(RainbowContext* ctx, float width, float height, float dt);
+void         rainbowui_context_end_frame(RainbowContext* ctx);
+void         rainbowui_context_set_glass_enabled(RainbowContext* ctx, bool enabled);
+bool         rainbowui_context_glass_enabled(const RainbowContext* ctx);
+uint32_t     rainbowui_context_vertex_count(const RainbowContext* ctx);
+float        rainbowui_context_fps(const RainbowContext* ctx);</code></pre>
         </div>
       </section>
 
       <footer class="footer">
-        <span>maxyui v0.1.0 · MIT OR Apache-2.0</span>
+        <span>rainbowui v0.1.0 · MIT OR Apache-2.0</span>
         <div class="footer-links">
-          <a href="https://crates.io/crates/maxyui" target="_blank" rel="noreferrer">crates.io</a>
-          <a href="https://github.com/omrcooking/maxyui" target="_blank" rel="noreferrer">github.com/omrcooking/maxyui</a>
+          <a href="https://crates.io/crates/rainbowui" target="_blank" rel="noreferrer">crates.io</a>
+          <a href="https://github.com/omrcooking/rainbowui" target="_blank" rel="noreferrer">github.com/omrcooking/rainbowui</a>
         </div>
       </footer>
     </main>

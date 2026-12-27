@@ -1,4 +1,4 @@
-//! Ready-to-use `winit` windowing & event-loop runner for `maxyui`
+//! Ready-to-use `winit` windowing & event-loop runner for `rainbowui`
 //! with an integrated borderless custom title bar (drag, double-click maximize,
 //! minimize/maximize/close controls, and full 8-direction edge resizing).
 
@@ -18,13 +18,13 @@ use crate::id::Id;
 use crate::input::{Key, MouseButton};
 use crate::math::{Color, Rect, Vec2};
 
-/// Configuration for launching a `maxyui` window.
+/// Configuration for launching a `rainbowui` window.
 #[derive(Debug, Clone)]
 pub struct AppConfig {
     pub title: String,
     pub width: u32,
     pub height: u32,
-    /// When `true`, creates a borderless window and renders an integrated `maxyui` custom title bar
+    /// When `true`, creates a borderless window and renders an integrated `rainbowui` custom title bar
     /// with drag, double-click maximize, 8-edge resize, and minimize/maximize/close controls.
     pub custom_title_bar: bool,
     /// Height in physical pixels for the custom title bar (when enabled).
@@ -36,7 +36,7 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            title: String::from("maxyui"),
+            title: String::from("rainbowui"),
             width: 1320,
             height: 820,
             custom_title_bar: true,
@@ -46,7 +46,7 @@ impl Default for AppConfig {
     }
 }
 
-/// Launches a continuous immediate-mode `maxyui` app using the platform backend:
+/// Launches a continuous immediate-mode `rainbowui` app using the platform backend:
 /// - Windows: `siftx12` (DirectX 12)
 /// - Linux: `siftvulkan` (Vulkan)
 /// - macOS: returns `BackendError::UnsupportedPlatform` (Metal not supported yet)
@@ -55,7 +55,7 @@ where
     F: FnMut(&mut Context) + 'static,
 {
     let event_loop = EventLoop::new().map_err(|e| BackendError::Init(e.to_string()))?;
-    let mut handler = MaxyApp {
+    let mut handler = RainbowApp {
         config,
         ui_fn,
         window: None,
@@ -79,7 +79,7 @@ where
     Ok(())
 }
 
-struct MaxyApp<F> {
+struct RainbowApp<F> {
     config: AppConfig,
     ui_fn: F,
     window: Option<Arc<Window>>,
@@ -95,7 +95,7 @@ struct MaxyApp<F> {
     frame_interval: Duration,
 }
 
-impl<F: FnMut(&mut Context)> MaxyApp<F> {
+impl<F: FnMut(&mut Context)> RainbowApp<F> {
     fn create_backend(
         preferred: PreferredBackend,
         window: &Arc<Window>,
@@ -309,7 +309,7 @@ impl<F: FnMut(&mut Context)> MaxyApp<F> {
     }
 }
 
-impl<F: FnMut(&mut Context)> ApplicationHandler for MaxyApp<F> {
+impl<F: FnMut(&mut Context)> ApplicationHandler for RainbowApp<F> {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
@@ -330,7 +330,7 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for MaxyApp<F> {
         match Self::create_backend(self.config.backend, &window, size.width, size.height) {
             Ok(backend) => {
                 println!(
-                    "[maxyui] Backend ready: {} — Adapter: {} (software: {})",
+                    "[rainbowui] Backend ready: {} — Adapter: {} (software: {})",
                     backend.info().kind.name(),
                     backend.info().adapter_name,
                     backend.info().is_software
@@ -365,7 +365,7 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for MaxyApp<F> {
                 if new_size.width > 0 && new_size.height > 0 {
                     if let Some(backend) = self.backend.as_mut() {
                         if let Err(err) = backend.resize(new_size.width, new_size.height) {
-                            eprintln!("[maxyui] resize error: {err}");
+                            eprintln!("[rainbowui] resize error: {err}");
                         }
                     }
                 }
@@ -482,7 +482,7 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for MaxyApp<F> {
 
                     if let Some(backend) = self.backend.as_mut() {
                         if let Err(err) = backend.render(&mut self.ctx) {
-                            eprintln!("[maxyui] render error: {err}");
+                            eprintln!("[rainbowui] render error: {err}");
                         }
                     }
                     let now = Instant::now();

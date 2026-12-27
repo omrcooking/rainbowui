@@ -1,4 +1,4 @@
-//! # `maxyui`
+//! # `rainbowui`
 //!
 //! An immediate-mode (ImGui-style) Rust UI engine with rich spring/easing animations
 //! and genuine optical **Liquid Glass** rendering built-in:
@@ -44,7 +44,7 @@ pub use theme::{GlassMaterial, Theme, ThemePreset};
 pub use widgets::ButtonVariant;
 pub use widgets_extra::{AlertKind, CommandItem, DonutSlice, PresenceStatus, TimelineItem};
 
-/// Convenient prelude exporting all common `maxyui` types and widgets.
+/// Convenient prelude exporting all common `rainbowui` types and widgets.
 pub mod prelude {
     pub use crate::anim::{Easing, SpringConfig};
     pub use crate::app::{AppConfig, run};

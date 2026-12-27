@@ -112,7 +112,7 @@ impl Context {
             hot_id: Id::NONE,
             active_id: Id::NONE,
             focus_id: Id::NONE,
-            id_stack: vec![Id::new("maxyui_root")],
+            id_stack: vec![Id::new("rainbowui_root")],
             layout_stack: Vec::new(),
             windows: HashMap::new(),
             window_order: Vec::new(),
@@ -148,7 +148,7 @@ impl Context {
         self.overlay_queue.clear();
         self.pointer_captured_by_window = false;
         self.id_stack.clear();
-        self.id_stack.push(Id::new("maxyui_root"));
+        self.id_stack.push(Id::new("rainbowui_root"));
 
         // Update smoothed FPS
         let inst_fps = 1.0 / safe_dt;

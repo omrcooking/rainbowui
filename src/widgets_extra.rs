@@ -1,4 +1,4 @@
-//! Extended library of 24+ production-grade immediate-mode widgets for `maxyui`:
+//! Extended library of 24+ production-grade immediate-mode widgets for `rainbowui`:
 //! zero extra VRAM, zero extra draw passes, smooth analytical springs, clean neutral styling.
 
 use std::f32::consts::{PI, TAU};
@@ -67,7 +67,7 @@ fn alert_color(ctx: &Context, kind: AlertKind) -> Color {
 // 1. BREADCRUMB
 // =============================================================================
 
-/// Clickable path navigation bar (`Home / Projects / maxyui`). Returns clicked segment index.
+/// Clickable path navigation bar (`Home / Projects / rainbowui`). Returns clicked segment index.
 pub fn breadcrumb(ctx: &mut Context, id_label: &str, items: &[&str]) -> Option<usize> {
     if items.is_empty() {
         return None;

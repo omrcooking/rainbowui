@@ -1,12 +1,12 @@
 [package]
-name = "maxyui"
+name = "rainbowui"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Immediate-mode Rust UI engine with analytical spring animations, toggleable Liquid Glass, SVG/PNG/Video media atlas, and C-ABI DLL support powered by siftx12 (DX12) and siftvulkan (Vulkan)."
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/omrcooking/maxyui"
-documentation = "https://docs.rs/maxyui"
+repository = "https://github.com/omrcooking/rainbowui"
+documentation = "https://docs.rs/rainbowui"
 readme = "README.md"
 keywords = ["gui", "imgui", "ui", "directx12", "vulkan"]
 categories = ["gui", "rendering::graphics-api", "graphics"]
@@ -14,7 +14,7 @@ exclude = ["/target", ".github/", "*.log", "*.pdb"]
 build = "build.rs"
 
 [lib]
-name = "maxyui"
+name = "rainbowui"
 crate-type = ["rlib", "cdylib"]
 
 [features]

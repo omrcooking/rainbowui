@@ -1,36 +1,36 @@
-//! C-ABI foreign function interface exported in `maxyui.dll` / `libmaxyui.so`.
+//! C-ABI foreign function interface exported in `rainbowui.dll` / `librainbowui.so`.
 
 use std::ffi::c_char;
 
 use crate::context::Context;
 
 /// Opaque handle representing a heap-allocated [`Context`] across the C ABI boundary.
-pub struct MaxyContext(Context);
+pub struct RainbowContext(Context);
 
 /// Returns a static NUL-terminated UTF-8 version string.
 #[unsafe(no_mangle)]
-pub extern "C" fn maxyui_version() -> *const c_char {
+pub extern "C" fn rainbowui_version() -> *const c_char {
     concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast()
 }
 
 /// Returns a static NUL-terminated UTF-8 description of the compiled platform backend(s).
 #[unsafe(no_mangle)]
-pub extern "C" fn maxyui_backend_name() -> *const c_char {
-    concat!(env!("MAXYUI_BUILD_BACKEND"), "\0").as_ptr().cast()
+pub extern "C" fn rainbowui_backend_name() -> *const c_char {
+    concat!(env!("RAINBOWUI_BUILD_BACKEND"), "\0").as_ptr().cast()
 }
 
-/// Allocates a new `maxyui` immediate-mode context. Must be freed with [`maxyui_context_free`].
+/// Allocates a new `rainbowui` immediate-mode context. Must be freed with [`rainbowui_context_free`].
 #[unsafe(no_mangle)]
-pub extern "C" fn maxyui_context_new() -> *mut MaxyContext {
-    Box::into_raw(Box::new(MaxyContext(Context::new())))
+pub extern "C" fn rainbowui_context_new() -> *mut RainbowContext {
+    Box::into_raw(Box::new(RainbowContext(Context::new())))
 }
 
-/// Frees a [`MaxyContext`] previously returned by [`maxyui_context_new`].
+/// Frees a [`RainbowContext`] previously returned by [`rainbowui_context_new`].
 ///
 /// # Safety
-/// `ctx` must be null or a valid pointer obtained from [`maxyui_context_new`] and not yet freed.
+/// `ctx` must be null or a valid pointer obtained from [`rainbowui_context_new`] and not yet freed.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_free(ctx: *mut MaxyContext) {
+pub unsafe extern "C" fn rainbowui_context_free(ctx: *mut RainbowContext) {
     if !ctx.is_null() {
         // SAFETY: Caller guarantees `ctx` came from `Box::into_raw` and is freed exactly once.
         unsafe {
@@ -42,10 +42,10 @@ pub unsafe extern "C" fn maxyui_context_free(ctx: *mut MaxyContext) {
 /// Starts a new immediate-mode frame.
 ///
 /// # Safety
-/// `ctx` must be null or a valid uniquely-accessible [`MaxyContext`] pointer.
+/// `ctx` must be null or a valid uniquely-accessible [`RainbowContext`] pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_begin_frame(
-    ctx: *mut MaxyContext,
+pub unsafe extern "C" fn rainbowui_context_begin_frame(
+    ctx: *mut RainbowContext,
     width: f32,
     height: f32,
     dt: f32,
@@ -58,9 +58,9 @@ pub unsafe extern "C" fn maxyui_context_begin_frame(
 /// Ends the current immediate-mode frame.
 ///
 /// # Safety
-/// `ctx` must be null or a valid uniquely-accessible [`MaxyContext`] pointer.
+/// `ctx` must be null or a valid uniquely-accessible [`RainbowContext`] pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_end_frame(ctx: *mut MaxyContext) {
+pub unsafe extern "C" fn rainbowui_context_end_frame(ctx: *mut RainbowContext) {
     if let Some(c) = unsafe { ctx.as_mut() } {
         c.0.end_frame();
     }
@@ -69,9 +69,9 @@ pub unsafe extern "C" fn maxyui_context_end_frame(ctx: *mut MaxyContext) {
 /// Enables or disables real Liquid Glass morphism on the context theme.
 ///
 /// # Safety
-/// `ctx` must be null or a valid uniquely-accessible [`MaxyContext`] pointer.
+/// `ctx` must be null or a valid uniquely-accessible [`RainbowContext`] pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_set_glass_enabled(ctx: *mut MaxyContext, enabled: bool) {
+pub unsafe extern "C" fn rainbowui_context_set_glass_enabled(ctx: *mut RainbowContext, enabled: bool) {
     if let Some(c) = unsafe { ctx.as_mut() } {
         c.0.theme.glass_enabled = enabled;
     }
@@ -80,26 +80,26 @@ pub unsafe extern "C" fn maxyui_context_set_glass_enabled(ctx: *mut MaxyContext,
 /// Returns whether Liquid Glass morphism is currently enabled.
 ///
 /// # Safety
-/// `ctx` must be null or a valid [`MaxyContext`] pointer.
+/// `ctx` must be null or a valid [`RainbowContext`] pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_glass_enabled(ctx: *const MaxyContext) -> bool {
+pub unsafe extern "C" fn rainbowui_context_glass_enabled(ctx: *const RainbowContext) -> bool {
     unsafe { ctx.as_ref() }.is_some_and(|c| c.0.theme.glass_enabled)
 }
 
 /// Returns the number of vertices generated in the current/last frame.
 ///
 /// # Safety
-/// `ctx` must be null or a valid [`MaxyContext`] pointer.
+/// `ctx` must be null or a valid [`RainbowContext`] pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_vertex_count(ctx: *const MaxyContext) -> u32 {
+pub unsafe extern "C" fn rainbowui_context_vertex_count(ctx: *const RainbowContext) -> u32 {
     unsafe { ctx.as_ref() }.map_or(0, |c| c.0.draw.vertices.len() as u32)
 }
 
 /// Returns the smoothed FPS estimate tracked by the context.
 ///
 /// # Safety
-/// `ctx` must be null or a valid [`MaxyContext`] pointer.
+/// `ctx` must be null or a valid [`RainbowContext`] pointer.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn maxyui_context_fps(ctx: *const MaxyContext) -> f32 {
+pub unsafe extern "C" fn rainbowui_context_fps(ctx: *const RainbowContext) -> f32 {
     unsafe { ctx.as_ref() }.map_or(0.0, |c| c.0.fps_smoothed)
 }

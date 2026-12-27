@@ -1,10 +1,10 @@
 <p align="left">
-  <img src="logo.svg" width="56" height="56" alt="maxyui logo" />
+  <img src="logo.svg" width="56" height="56" alt="rainbowui logo" />
 </p>
 
-# maxyui
+# rainbowui
 
-Immediate-mode (ImGui-style) Rust UI engine with analytical spring animations, clean neutral matte themes, toggleable optical **Liquid Glass**, crisp Semibold typography, SVG/PNG/Video media atlas, borderless custom title bar, and a C-ABI DLL (`maxyui.dll` / `libmaxyui.so`).
+Immediate-mode (ImGui-style) Rust UI engine with analytical spring animations, clean neutral matte themes, toggleable optical **Liquid Glass**, crisp Semibold typography, SVG/PNG/Video media atlas, borderless custom title bar, and a C-ABI DLL (`rainbowui.dll` / `librainbowui.so`).
 
 ## Graphics Backends
 
@@ -26,7 +26,7 @@ Immediate-mode (ImGui-style) Rust UI engine with analytical spring animations, c
   - **Raster images** (`image`: PNG, JPEG, WebP, GIF, BMP)
   - **Video Player** (animated GIF playback, live RGBA frame streaming via `push_frame`, built-in studio demo clip)
 - **Borderless Custom Title Bar**: Drag, double-click maximize, 8-direction edge resizing, and animated minimize/maximize/close buttons.
-- **Native DLL (`cdylib`) + `build.rs`**: Builds `target/release/maxyui.dll` exporting clean C-ABI symbols (`maxyui_version`, `maxyui_backend_name`, `maxyui_context_*`) and generates `maxyui.h` / `maxyui.def` in `OUT_DIR`.
+- **Native DLL (`cdylib`) + `build.rs`**: Builds `target/release/rainbowui.dll` exporting clean C-ABI symbols (`rainbowui_version`, `rainbowui_backend_name`, `rainbowui_context_*`) and generates `rainbowui.h` / `rainbowui.def` in `OUT_DIR`.
 
 ## Run the Showcase
 
@@ -42,7 +42,7 @@ cargo run --example showcase --release -- --backend vulkan
 
 ```bash
 cargo build --release --lib
-# Output: target/release/maxyui.dll (Windows) / target/release/libmaxyui.so (Linux)
+# Output: target/release/rainbowui.dll (Windows) / target/release/librainbowui.so (Linux)
 ```
 
 ## License

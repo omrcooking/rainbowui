@@ -1,4 +1,4 @@
-//! Core 2D geometry and color primitives for `maxyui`.
+//! Core 2D geometry and color primitives for `rainbowui`.
 
 use bytemuck::{Pod, Zeroable};
 
