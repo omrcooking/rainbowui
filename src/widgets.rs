@@ -946,8 +946,15 @@ pub fn slider_f32(
     let id = ctx.make_id(label);
     let rect = ctx.allocate(Vec2::new(0.0, 44.0));
     let track_h = 6.0;
-    let track_rect = Rect::new(rect.x, rect.y + 26.0, rect.w, track_h);
-    let hit_rect = Rect::new(rect.x - 6.0, rect.y + 16.0, rect.w + 12.0, 26.0);
+    // Inset track horizontally so the full circular thumb NEVER clips at 0% or 100%!
+    let knob_pad = 11.0;
+    let track_rect = Rect::new(
+        rect.x + knob_pad,
+        rect.y + 26.0,
+        (rect.w - knob_pad * 2.0).max(24.0),
+        track_h,
+    );
+    let hit_rect = Rect::new(rect.x, rect.y + 16.0, rect.w, 26.0);
     let resp = ctx.interact(id, hit_rect, true);
 
     let mut changed = false;
@@ -1052,7 +1059,13 @@ pub fn range_slider(
 ) -> bool {
     let id = ctx.make_id(label);
     let rect = ctx.allocate(Vec2::new(0.0, 44.0));
-    let track = Rect::new(rect.x, rect.y + 26.0, rect.w, 6.0);
+    let knob_pad = 9.0;
+    let track = Rect::new(
+        rect.x + knob_pad,
+        rect.y + 26.0,
+        (rect.w - knob_pad * 2.0).max(24.0),
+        6.0,
+    );
     let span = (max - min).max(1e-6);
 
     let lo_id = id.with("__lo");

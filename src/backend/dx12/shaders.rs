@@ -270,9 +270,19 @@ float4 ps_main(PSIn i) : SV_Target
     float border_w = i.params0.y;
     float2 p = i.screen_pos - i.rect_center;
 
-    // 0: Solid / AA line strip / area chart
+    // 0: Solid fill OR analytical anti-aliased line segment (when border_w / thickness > 0.01)
     if (mode < 0.5)
     {
+        if (border_w > 0.01)
+        {
+            float half_w = border_w * 0.5;
+            float pad_half = half_w + 1.0;
+            float dist = abs(i.uv.y - 0.5) * (pad_half * 2.0) - half_w;
+            float aa = smoothstep(0.65, -0.65, dist);
+            float a = i.color.a * aa;
+            if (a <= 0.002) discard;
+            return float4(i.color.rgb, a);
+        }
         return i.color;
     }
 
@@ -399,15 +409,15 @@ float4 ps_main(PSIn i) : SV_Target
         return float4(saturate(glass_rgb), mask * opacity);
     }
 
-    // 4: Anti-aliased arc / circular ring
+    // 4: Ultra-smooth derivative anti-aliased arc / circular ring
     if (mode < 4.5)
     {
         float thickness = i.params0.y;
         float start_a = i.params1.x;
         float sweep_a = i.params1.y;
         float dist = abs(length(p) - radius) - thickness * 0.5;
-        float aa = saturate(0.5 - dist);
-        if (aa <= 0.001) discard;
+        float w = max(fwidth(dist), 0.85) * 0.85;
+        float aa = smoothstep(w, -w, dist);
 
         if (sweep_a < 6.26)
         {
@@ -416,13 +426,15 @@ float4 ps_main(PSIn i) : SV_Target
             rel = rel - 6.2831853 * floor(rel / 6.2831853);
             if (rel > sweep_a)
             {
-                // Smooth rounded endcaps
+                // Smooth rounded endcaps with matching derivative AA
                 float2 p0 = float2(cos(start_a), sin(start_a)) * radius;
                 float2 p1 = float2(cos(start_a + sweep_a), sin(start_a + sweep_a)) * radius;
                 float cap = min(length(p - p0), length(p - p1)) - thickness * 0.5;
-                aa = saturate(0.5 - cap);
+                float cw = max(fwidth(cap), 0.85) * 0.85;
+                aa = smoothstep(cw, -cw, cap);
             }
         }
+        if (aa <= 0.001) discard;
         float a = i.color.a * aa;
         if (a <= 0.001) discard;
         return float4(i.color.rgb, a);
@@ -476,11 +488,12 @@ float4 ps_main(PSIn i) : SV_Target
         return col;
     }
 
-    // 8: Anti-aliased circle
+    // 8: Ultra-smooth derivative anti-aliased circle
     if (mode < 8.5)
     {
         float d = length(p) - radius;
-        float aa = saturate(0.5 - d);
+        float w = max(fwidth(d), 0.85) * 0.85;
+        float aa = smoothstep(w, -w, d);
         float a = i.color.a * aa;
         if (a <= 0.001) discard;
         return float4(i.color.rgb, a);

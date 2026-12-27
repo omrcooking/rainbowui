@@ -560,7 +560,7 @@ impl DrawList {
         if len < 0.01 {
             return;
         }
-        let n = Vec2::new(-dir.y / len, dir.x / len) * (thickness * 0.5 + 0.5);
+        let n = Vec2::new(-dir.y / len, dir.x / len) * (thickness * 0.5 + 1.0);
         let p0 = a + n;
         let p1 = b + n;
         let p2 = b - n;

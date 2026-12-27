@@ -1202,8 +1202,12 @@ pub fn knob_rotary(
     ctx.draw.add_ring(center, rad, 3.0, start, total_sweep * norm, ctx.effective_accent());
 
     let angle = start + total_sweep * norm;
-    let tip = Vec2::new(center.x + angle.cos() * (rad - 6.0), center.y + angle.sin() * (rad - 6.0));
-    ctx.draw.add_line(center, tip, 2.0, ctx.theme.text_primary);
+    let dir = Vec2::new(angle.cos(), angle.sin());
+    let p_in = center + dir * 3.5;
+    let tip = center + dir * (rad - 6.0);
+    ctx.draw.add_line(p_in, tip, 2.2, ctx.theme.text_primary);
+    ctx.draw.add_circle_filled(tip, 1.1, ctx.theme.text_primary);
+    ctx.draw.add_circle_filled(center, 2.4, ctx.theme.text_muted);
 
     let (lw, _) = ctx.font.measure_text(label, 11.5);
     ctx.draw.add_text(&mut ctx.font, Vec2::new(center.x - lw * 0.5, r.y + rad * 2.0 + 8.0), 11.5, ctx.theme.text_secondary, label);
@@ -1515,6 +1519,7 @@ pub fn keyboard_hint_bar(ctx: &mut Context, hints: &[(&str, &str)]) {
 // ============================================================================
 
 /// Live performance HUD reading `ctx.stats` (FPS, frame ms, draw calls, culled quads, VRAM est.).
+/// Every cell is strictly clipped and compactly formatted so text NEVER overflows or collides.
 pub fn perf_hud(ctx: &mut Context) {
     let s = ctx.stats;
     let r = ctx.allocate(Vec2::new(0.0, 68.0));
@@ -1522,24 +1527,36 @@ pub fn perf_hud(ctx: &mut Context) {
 
     let cols = 4;
     let cw = r.w / cols as f32;
+    let verts_str = if s.vertices >= 1000 {
+        format!("{:.1}k", s.vertices as f32 / 1000.0)
+    } else {
+        format!("{}", s.vertices)
+    };
     let metrics = [
-        ("FPS", format!("{:.0}", s.fps), spectrum::EMERALD),
-        ("FRAME", format!("{:.2} ms", s.avg_frame_ms), spectrum::SKY),
-        ("DRAWS", format!("{} ({} culled)", s.draw_calls, s.quads_culled), spectrum::AMBER),
-        ("VERTS", format!("{} ({:.1} KB)", s.vertices, s.estimated_vtx_kb), ctx.theme.text_primary),
+        ("FPS", format!("{:.0}", s.fps), String::new(), spectrum::EMERALD),
+        ("FRAME", format!("{:.2}ms", s.avg_frame_ms), String::new(), spectrum::SKY),
+        ("DRAWS", format!("{}", s.draw_calls), format!("{} cull", s.quads_culled), spectrum::AMBER),
+        ("VERTS", verts_str, format!("{:.0} KB", s.estimated_vtx_kb), ctx.theme.text_primary),
     ];
-    for (i, (label, val, col)) in metrics.iter().enumerate() {
-        let x = r.x + i as f32 * cw + 12.0;
+    for (i, (label, val, sub, col)) in metrics.iter().enumerate() {
+        let cell_x = r.x + i as f32 * cw;
+        let cell = Rect::new(cell_x, r.y, cw, r.h);
         if i > 0 {
             ctx.draw.add_line(
-                Vec2::new(r.x + i as f32 * cw, r.y + 10.0),
-                Vec2::new(r.x + i as f32 * cw, r.bottom() - 10.0),
+                Vec2::new(cell_x, r.y + 10.0),
+                Vec2::new(cell_x, r.bottom() - 10.0),
                 1.0,
                 ctx.theme.border_solid,
             );
         }
-        ctx.draw.add_text(&mut ctx.font, Vec2::new(x, r.y + 12.0), 11.0, ctx.theme.text_muted, label);
-        ctx.draw.add_text(&mut ctx.font, Vec2::new(x, r.y + 30.0), 14.5, *col, val);
+        ctx.draw.push_clip(cell.shrink(4.0));
+        let tx = cell_x + 10.0;
+        ctx.draw.add_text(&mut ctx.font, Vec2::new(tx, r.y + 9.0), 10.5, ctx.theme.text_muted, label);
+        ctx.draw.add_text(&mut ctx.font, Vec2::new(tx, r.y + 25.0), 14.5, *col, val);
+        if !sub.is_empty() {
+            ctx.draw.add_text(&mut ctx.font, Vec2::new(tx, r.y + 45.0), 10.5, ctx.theme.text_muted, sub);
+        }
+        ctx.draw.pop_clip();
     }
 }
 
