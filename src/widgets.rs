@@ -852,16 +852,41 @@ pub fn checkbox(ctx: &mut Context, label: &str, value: &mut bool) -> bool {
     );
 
     if c_clamp > 0.02 {
-        let p0 = Vec2::new(b_rect.x + box_sz * 0.24, b_rect.y + box_sz * 0.52);
-        let p1 = Vec2::new(b_rect.x + box_sz * 0.43, b_rect.y + box_sz * 0.72);
-        let p2 = Vec2::new(b_rect.x + box_sz * 0.77, b_rect.y + box_sz * 0.30);
-        let s1 = (c_clamp * 2.0).clamp(0.0, 1.0);
-        let s2 = ((c_clamp - 0.5) * 2.0).clamp(0.0, 1.0);
-        ctx.draw
-            .add_line(p0, p0.lerp(p1, s1), 2.2, ctx.theme.accent_text);
-        if s2 > 0.01 {
-            ctx.draw
-                .add_line(p1, p1.lerp(p2, s2), 2.2, ctx.theme.accent_text);
+        let icon_rect = b_rect.shrink(box_sz * 0.14);
+        if let Some(handle) = ctx.media.load_svg(crate::icons::CHECK, 32) {
+            // Smooth left-to-right reveal of a razor-sharp round-capped vector checkmark
+            let reveal = Rect::new(
+                icon_rect.x - 1.0,
+                icon_rect.y - 1.0,
+                (icon_rect.w + 2.0) * c_clamp,
+                icon_rect.h + 2.0,
+            );
+            ctx.draw.push_clip(reveal);
+            ctx.draw.add_image(
+                handle,
+                icon_rect,
+                0.0,
+                ctx.theme.accent_text.mul_alpha(c_clamp.min(1.0)),
+                0.0,
+                Color::TRANSPARENT,
+            );
+            ctx.draw.pop_clip();
+        } else {
+            let p0 = Vec2::new(b_rect.x + box_sz * 0.24, b_rect.y + box_sz * 0.52);
+            let p1 = Vec2::new(b_rect.x + box_sz * 0.43, b_rect.y + box_sz * 0.72);
+            let p2 = Vec2::new(b_rect.x + box_sz * 0.77, b_rect.y + box_sz * 0.30);
+            let s1 = (c_clamp * 2.0).clamp(0.0, 1.0);
+            let s2 = ((c_clamp - 0.5) * 2.0).clamp(0.0, 1.0);
+            let col = ctx.theme.accent_text;
+            let e1 = p0.lerp(p1, s1);
+            ctx.draw.add_circle_filled(p0, 1.1, col);
+            ctx.draw.add_line(p0, e1, 2.2, col);
+            ctx.draw.add_circle_filled(e1, 1.1, col);
+            if s2 > 0.01 {
+                let e2 = p1.lerp(p2, s2);
+                ctx.draw.add_line(p1, e2, 2.2, col);
+                ctx.draw.add_circle_filled(e2, 1.1, col);
+            }
         }
     }
 
