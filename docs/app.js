@@ -1,0 +1,153 @@
+(() => {
+  const html = document.documentElement;
+
+  // Theme switcher (syncs the entire site + live workbench)
+  const themeBtns = document.querySelectorAll("[data-set-theme]");
+  themeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const theme = btn.dataset.setTheme;
+      html.dataset.theme = theme;
+      themeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    });
+  });
+
+  // Synchronized Glass Morphism ON/OFF toggle (topbar + workbench window)
+  const globalGlass = document.getElementById("globalGlassToggle");
+  const winSwitch = document.getElementById("winGlassSwitch");
+  const winModeTag = document.getElementById("winModeTag");
+
+  function setGlass(on) {
+    html.dataset.glass = on ? "on" : "off";
+    globalGlass.setAttribute("aria-pressed", String(on));
+    winSwitch.classList.toggle("on", on);
+    winSwitch.setAttribute("aria-checked", String(on));
+    winModeTag.textContent = on ? "Glass on" : "Matte solid";
+  }
+
+  globalGlass.addEventListener("click", () => setGlass(html.dataset.glass !== "on"));
+  winSwitch.addEventListener("click", () => setGlass(html.dataset.glass !== "on"));
+
+  // Live frost blur slider
+  const frostRange = document.getElementById("frostRange");
+  const frostOut = document.getElementById("frostOut");
+  frostRange.addEventListener("input", () => {
+    const px = Number(frostRange.value);
+    document.documentElement.style.setProperty("--frost-px", `${px}px`);
+    frostOut.textContent = `${px} px`;
+  });
+
+  // Draggable simulated maxyui window (1:1 pointer tracking)
+  const stage = document.getElementById("stage");
+  const win = document.getElementById("demoWin");
+  const dragBar = document.getElementById("demoWinDrag");
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let origLeft = 0;
+  let origTop = 0;
+
+  dragBar.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    origLeft = win.offsetLeft;
+    origTop = win.offsetTop;
+    dragBar.setPointerCapture(e.pointerId);
+  });
+
+  dragBar.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const maxL = Math.max(0, stage.clientWidth - win.offsetWidth - 8);
+    const maxT = Math.max(0, stage.clientHeight - win.offsetHeight - 8);
+    const nx = Math.min(maxL, Math.max(8, origLeft + (e.clientX - startX)));
+    const ny = Math.min(maxT, Math.max(8, origTop + (e.clientY - startY)));
+    win.style.left = `${Math.round(nx)}px`;
+    win.style.top = `${Math.round(ny)}px`;
+  });
+
+  dragBar.addEventListener("pointerup", () => {
+    dragging = false;
+  });
+
+  document.getElementById("resetWinBtn").addEventListener("click", () => {
+    win.style.left = "42px";
+    win.style.top = "44px";
+  });
+
+  // Sliding segmented tabs inside workbench window
+  const tabBtns = document.querySelectorAll(".segmented button");
+  const segPill = document.getElementById("segPill");
+  const panes = document.querySelectorAll(".tab-pane");
+  tabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.tab);
+      segPill.style.transform = `translateX(${idx * 100}%)`;
+      tabBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+      panes.forEach((p) => p.classList.toggle("active", Number(p.dataset.pane) === idx));
+    });
+  });
+
+  // Star rating
+  const stars = document.querySelectorAll("#starGroup button");
+  stars.forEach((s) => {
+    s.addEventListener("click", () => {
+      const val = Number(s.dataset.star);
+      stars.forEach((other) => other.classList.toggle("filled", Number(other.dataset.star) <= val));
+    });
+  });
+
+  // Toast trigger
+  const toastSlot = document.getElementById("toastSlot");
+  document.getElementById("toastTrigger").addEventListener("click", () => {
+    const el = document.createElement("div");
+    el.className = "stage-toast";
+    el.innerHTML = "<strong>Notification</strong><span>Rendered on overlay layer 1.</span>";
+    toastSlot.appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  });
+
+  // Widget catalog filtering
+  const filters = document.querySelectorAll(".filter-bar button");
+  const rows = document.querySelectorAll("#widgetLedger .ledger-row");
+  filters.forEach((f) => {
+    f.addEventListener("click", () => {
+      const cat = f.dataset.filter;
+      filters.forEach((b) => b.classList.toggle("active", b === f));
+      rows.forEach((r) => {
+        r.classList.toggle("hidden", cat !== "all" && r.dataset.cat !== cat);
+      });
+    });
+  });
+
+  // Copy buttons
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const targetId = btn.dataset.copyTarget;
+      const text = targetId ? document.getElementById(targetId).textContent : btn.dataset.copy;
+      try {
+        await navigator.clipboard.writeText(text.trim());
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => {
+          btn.textContent = prev;
+        }, 1400);
+      } catch {
+        btn.textContent = "Copy failed";
+      }
+    });
+  });
+
+  // Active sidebar section tracking
+  const navLinks = document.querySelectorAll(".sidenav a");
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${entry.target.id}`));
+        }
+      }
+    },
+    { rootMargin: "-25% 0px -65% 0px" }
+  );
+  document.querySelectorAll("main .section").forEach((sec) => observer.observe(sec));
+})();

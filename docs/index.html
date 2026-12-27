@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en" data-theme="graphite" data-glass="on">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>maxyui — Immediate-mode Rust UI engine</title>
+  <meta name="description" content="Immediate-mode Rust UI engine with analytical spring animations, toggleable Liquid Glass, DX12 (siftx12) and Vulkan (siftvulkan) backends, 50+ widgets, SVG/PNG/Video media atlas, and C-ABI DLL." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="#workbench">maxyui</a>
+      <span class="ver">v0.1.0</span>
+    </div>
+    <div class="topbar-controls">
+      <div class="theme-switch" role="group" aria-label="Theme preset">
+        <button type="button" data-set-theme="graphite" aria-pressed="true">Graphite</button>
+        <button type="button" data-set-theme="paper" aria-pressed="false">Paper</button>
+        <button type="button" data-set-theme="stone" aria-pressed="false">Stone</button>
+        <button type="button" data-set-theme="sage" aria-pressed="false">Sage</button>
+      </div>
+      <button type="button" class="glass-btn" id="globalGlassToggle" aria-pressed="true">
+        <span class="dot" aria-hidden="true"></span>
+        <span>Glass</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="sidebar" aria-label="Documentation navigation">
+      <nav class="sidenav">
+        <a href="#workbench" class="active">Live workbench</a>
+        <a href="#install">Install and run</a>
+        <a href="#components">Widget catalog</a>
+        <a href="#backends">Backends</a>
+        <a href="#media">Media atlas</a>
+        <a href="#ffi">C-ABI DLL</a>
+      </nav>
+
+      <div class="sidebar-meta">
+        <p class="side-note">Immediate-mode UI for Rust. Redraws every frame on DX12 and Vulkan with optional frosted refraction.</p>
+        <div class="side-links">
+          <a href="https://crates.io/crates/maxyui" target="_blank" rel="noreferrer">crates.io</a>
+          <a href="https://docs.rs/maxyui" target="_blank" rel="noreferrer">docs.rs</a>
+          <a href="https://github.com/omrcooking/maxyui" target="_blank" rel="noreferrer">GitHub</a>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- Live interactive workbench (replaces generic hero + 3-card grid) -->
+      <section id="workbench" class="section workbench-section">
+        <div class="intro-row">
+          <div>
+            <h1>Immediate-mode UI in Rust with real optical glass you can turn off.</h1>
+            <p class="lead">Built on <code>siftx12</code> (Windows DX12) and <code>siftvulkan</code> (Windows and Linux Vulkan). Analytical damped springs, Semibold pixel-snapped text, 50+ widgets, SVG/PNG/Video atlas, and a C-ABI DLL in one crate.</p>
+          </div>
+          <div class="install-pill">
+            <code id="cargoCmd">cargo add maxyui</code>
+            <button type="button" class="copy-btn" data-copy="cargo add maxyui">Copy</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage" aria-label="Interactive maxyui workbench preview">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <div class="stage-ring stage-ring-a" aria-hidden="true"></div>
+          <div class="stage-ring stage-ring-b" aria-hidden="true"></div>
+          <span class="stage-hint">Drag the window across the drafting lines to test glass refraction</span>
+
+          <!-- Draggable simulated maxyui window -->
+          <div class="maxy-win" id="demoWin" style="left: 42px; top: 44px;">
+            <div class="maxy-titlebar" id="demoWinDrag">
+              <span class="grip-dot" aria-hidden="true"></span>
+              <span class="maxy-title">Controls</span>
+              <span class="maxy-meta" id="winModeTag">Glass on</span>
+            </div>
+            <div class="maxy-body">
+              <div class="segmented" role="tablist" aria-label="Workbench panel tabs">
+                <span class="seg-pill" id="segPill" aria-hidden="true"></span>
+                <button type="button" role="tab" aria-selected="true" data-tab="0">Widgets</button>
+                <button type="button" role="tab" aria-selected="false" data-tab="1">Data</button>
+                <button type="button" role="tab" aria-selected="false" data-tab="2">Media</button>
+              </div>
+
+              <div class="tab-pane active" data-pane="0">
+                <label class="ctrl-row">
+                  <span>Glass morphism</span>
+                  <button type="button" class="switch on" id="winGlassSwitch" role="switch" aria-checked="true" aria-label="Toggle glass morphism">
+                    <span class="knob"></span>
+                  </button>
+                </label>
+
+                <label class="slider-block">
+                  <span class="slider-head">
+                    <span>Frost blur</span>
+                    <output id="frostOut">18 px</output>
+                  </span>
+                  <input type="range" id="frostRange" min="0" max="32" value="18" />
+                </label>
+
+                <label class="ctrl-row">
+                  <span>Check option</span>
+                  <input type="checkbox" class="maxy-check" checked />
+                </label>
+
+                <div class="btn-row">
+                  <button type="button" class="mbtn mbtn-primary" id="toastTrigger">Show toast</button>
+                  <button type="button" class="mbtn mbtn-secondary" id="resetWinBtn">Reset position</button>
+                </div>
+
+                <div class="rating-row" aria-label="Rating control">
+                  <span class="rating-label">Rating</span>
+                  <div class="stars" id="starGroup">
+                    <button type="button" data-star="1" class="filled" aria-label="1 star"></button>
+                    <button type="button" data-star="2" class="filled" aria-label="2 stars"></button>
+                    <button type="button" data-star="3" class="filled" aria-label="3 stars"></button>
+                    <button type="button" data-star="4" class="filled" aria-label="4 stars"></button>
+                    <button type="button" data-star="5" aria-label="5 stars"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tab-pane" data-pane="1">
+                <div class="mini-kpi">
+                  <span>Frame budget</span>
+                  <strong>16.6 ms</strong>
+                </div>
+                <table class="mini-table">
+                  <thead>
+                    <tr><th>Backend</th><th>Crate</th><th>State</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr class="selected"><td>DX12</td><td>siftx12</td><td>Active</td></tr>
+                    <tr><td>Vulkan</td><td>siftvulkan</td><td>Ready</td></tr>
+                    <tr><td>Metal</td><td>—</td><td>Planned</td></tr>
+                  </tbody>
+                </table>
+                <div class="otp-row" aria-label="OTP input preview">
+                  <input type="text" maxlength="1" value="4" aria-label="Digit 1" />
+                  <input type="text" maxlength="1" value="2" aria-label="Digit 2" />
+                  <input type="text" maxlength="1" value="" placeholder="·" aria-label="Digit 3" />
+                  <input type="text" maxlength="1" value="" placeholder="·" aria-label="Digit 4" />
+                </div>
+              </div>
+
+              <div class="tab-pane" data-pane="2">
+                <div class="icon-strip" aria-label="Built-in SVG icon strip">
+                  <button type="button" class="ic-btn" title="Play" aria-label="Play">
+                    <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
+                  </button>
+                  <button type="button" class="ic-btn" title="Pause" aria-label="Pause">
+                    <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4.5" height="16" rx="1" fill="currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" fill="currentColor"/></svg>
+                  </button>
+                  <button type="button" class="ic-btn" title="Repeat" aria-label="Repeat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                  </button>
+                  <button type="button" class="ic-btn" title="Layers" aria-label="Layers">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                  </button>
+                  <button type="button" class="ic-btn" title="Settings" aria-label="Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+                  </button>
+                </div>
+                <div class="progress-wrap">
+                  <div class="progress-head"><span>Media atlas</span><span>1024 × 1024</span></div>
+                  <div class="progress-track"><div class="progress-fill" style="width: 68%"></div></div>
+                </div>
+                <p class="pane-note">Single shelf-packed texture holds SVG icons, PNG/JPEG/WebP images, and live video frames with dirty sub-rect uploads.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="toast-slot" id="toastSlot" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Install & minimal example -->
+      <section id="install" class="section">
+        <div class="sec-head">
+          <h2>Install and run</h2>
+          <p>Runs with a single dependency entry on Windows (DirectX 12) and Linux (Vulkan). Build the showcase app or embed the immediate-mode loop directly.</p>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-bar">
+            <span>main.rs</span>
+            <button type="button" class="copy-btn" data-copy-target="snippetMain">Copy</button>
+          </div>
+          <pre><code id="snippetMain">use maxyui::prelude::*;
+
+fn main() -&gt; Result&lt;(), maxyui::BackendError&gt; {
+    let mut glass = true;
+    let mut gain = 0.65_f32;
+
+    maxyui::run(AppConfig::default(), move |ctx| {
+        ctx.theme.glass_enabled = glass;
+
+        widgets::window(ctx, "Inspector", Vec2::new(32.0, 64.0), Vec2::new(320.0, 260.0), |ui| {
+            widgets::toggle_switch(ui, "Glass morphism", &amp;mut glass);
+            widgets::slider_f32(ui, "Gain", &amp;mut gain, 0.0, 1.0, "");
+            if widgets::button_primary(ui, "Apply") {
+                ui.push_toast("Saved", "Updated settings", ui.theme.success);
+            }
+        });
+    })
+}</code></pre>
+        </div>
+
+        <div class="cli-list">
+          <div class="cli-row">
+            <span class="cli-label">Windows DX12</span>
+            <code>cargo run --example showcase --release</code>
+          </div>
+          <div class="cli-row">
+            <span class="cli-label">Windows Vulkan</span>
+            <code>cargo run --example showcase --release -- --backend vulkan</code>
+          </div>
+          <div class="cli-row">
+            <span class="cli-label">Build DLL</span>
+            <code>cargo build --release --lib</code>
+          </div>
+        </div>
+      </section>
+
+      <!-- Component catalog (filterable ledger, not uniform cards!) -->
+      <section id="components" class="section">
+        <div class="sec-head">
+          <h2>Widget catalog</h2>
+          <p>Every control draws through one unified SDF uber-shader using exact integer-snapped Semibold glyphs and closed-form spring physics.</p>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter widgets by category">
+          <button type="button" class="active" data-filter="all">All</button>
+          <button type="button" data-filter="input">Inputs</button>
+          <button type="button" data-filter="layout">Layout &amp; nav</button>
+          <button type="button" data-filter="data">Data &amp; charts</button>
+          <button type="button" data-filter="overlay">Overlays</button>
+          <button type="button" data-filter="media">Media</button>
+        </div>
+
+        <div class="ledger" id="widgetLedger">
+          <div class="ledger-row" data-cat="layout">
+            <code>window</code>
+            <span>Draggable, collapsible, resizable panel clamped cleanly below the custom title bar.</span>
+          </div>
+          <div class="ledger-row" data-cat="layout">
+            <code>card / accordion / collapsing_header</code>
+            <span>Nested glass or matte containers with smooth spring height expansion.</span>
+          </div>
+          <div class="ledger-row" data-cat="layout">
+            <code>scroll_area</code>
+            <span>Inertial wheel scrolling with an auto-fading hairline scrollbar.</span>
+          </div>
+          <div class="ledger-row" data-cat="layout">
+            <code>breadcrumb / pagination / stepper</code>
+            <span>Interactive path trail, sliding page selector, and multi-step workflow bar.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>button_styled</code>
+            <span>Six solid variants (Primary, Glass, Secondary, Ghost, Success, Danger) with press scale and ripple.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>toggle_switch / checkbox / radio_button</code>
+            <span>Tactile switches with stretchy hold knob, progressive checkmark draw, and ring dot.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>slider_f32 / range_slider / slider_vertical</code>
+            <span>Horizontal, dual-thumb, and vertical EQ fader sliders plus <code>drag_value</code> and <code>number_stepper</code>.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>text_input / password_input / otp_input</code>
+            <span>Single-line editing with blinking caret, masked password field, and 4–8 digit verification boxes.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>combo_box / segmented_control / chip_toggle</code>
+            <span>Overlay dropdown menu, sliding pill tab bar, filter chips, <code>rating</code>, and <code>tag_list</code>.</span>
+          </div>
+          <div class="ledger-row" data-cat="input">
+            <code>color_picker / calendar_mini</code>
+            <span>Interactive GPU HSV square + hue bar with hex readout, and compact month day picker.</span>
+          </div>
+          <div class="ledger-row" data-cat="data">
+            <code>data_table / timeline</code>
+            <span>Multi-column selectable row table and vertical event timeline with status nodes.</span>
+          </div>
+          <div class="ledger-row" data-cat="data">
+            <code>sparkline / bar_chart / donut_chart</code>
+            <span>Smooth area sparklines, matte vertical bars, and pure SDF segmented donut rings.</span>
+          </div>
+          <div class="ledger-row" data-cat="data">
+            <code>heatmap_grid / stat_kpi / ring_gauge</code>
+            <span>Activity matrix with hover tooltips, dashboard KPI tiles, radial gauges, <code>progress_bar</code>, and <code>spinner</code>.</span>
+          </div>
+          <div class="ledger-row" data-cat="overlay">
+            <code>modal / command_palette / alert_banner</code>
+            <span>Layer 1 overlays that refract live UI underneath when glass is active, plus searchable launcher.</span>
+          </div>
+          <div class="ledger-row" data-cat="overlay">
+            <code>toasts / tooltip / kbd_shortcut / avatar</code>
+            <span>Auto-dismiss notification stack, cursor tooltips, keycap badges, and initials avatars with presence dot.</span>
+          </div>
+          <div class="ledger-row" data-cat="media">
+            <code>svg_icon / icon_button</code>
+            <span><code>resvg</code> vector rasterizer with 22 built-in Lucide-style icons tinted dynamically by theme.</span>
+          </div>
+          <div class="ledger-row" data-cat="media">
+            <code>image_view / image_file</code>
+            <span>PNG, JPEG, WebP, GIF, and BMP decoding via <code>image</code> with SDF rounded corner clipping.</span>
+          </div>
+          <div class="ledger-row" data-cat="media">
+            <code>video_player</code>
+            <span>Animated GIF playback, live RGBA streaming via <code>push_frame</code>, timeline scrubber, speed cycle, and SVG transport controls.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Backends table -->
+      <section id="backends" class="section">
+        <div class="sec-head">
+          <h2>Graphics backends</h2>
+          <p>Platform rendering stays thin and memory-safe through <code>siftx12</code> and <code>siftvulkan</code>.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Backend</th>
+                <th>Crate</th>
+                <th>Current status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Windows</td>
+                <td>DirectX 12 (default)</td>
+                <td><code>siftx12 0.2.0</code></td>
+                <td>Full multi-pass UI, toggleable Liquid Glass, Semibold fonts, Media Atlas</td>
+              </tr>
+              <tr>
+                <td>Windows</td>
+                <td>Vulkan (<code>--backend vulkan</code>)</td>
+                <td><code>siftvulkan 0.1.0</code></td>
+                <td>Win32 surface, swapchain, render pass, framebuffers, sync, resize, GLSL 450 sources</td>
+              </tr>
+              <tr>
+                <td>Linux</td>
+                <td>Vulkan (default)</td>
+                <td><code>siftvulkan 0.1.0</code></td>
+                <td>Device, staging buffers, offscreen images, SPIR-V validation pipeline</td>
+              </tr>
+              <tr>
+                <td>macOS</td>
+                <td>Metal</td>
+                <td>—</td>
+                <td>Not supported yet (returns <code>BackendError::UnsupportedPlatform</code>)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Media & DLL -->
+      <section id="media" class="section">
+        <div class="sec-head">
+          <h2>Media atlas and memory model</h2>
+          <p>Icons, photos, and streaming video frames share one <code>1024 × 1024</code> RGBA8 shelf-packed texture. Updating a single video frame or newly rasterized icon uploads only its dirty bounding rectangle into the main frame command list, eliminating extra pipeline flushes and keeping idle overhead low.</p>
+        </div>
+        <div class="metric-strip">
+          <div>
+            <span class="m-val">1024²</span>
+            <span class="m-key">Shared RGBA8 media atlas</span>
+          </div>
+          <div>
+            <span class="m-val">~0.75%</span>
+            <span class="m-key">Measured total CPU (RTX 4060, native Hz)</span>
+          </div>
+          <div>
+            <span class="m-val">117 MB</span>
+            <span class="m-key">Working set incl. DX12 driver</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="ffi" class="section">
+        <div class="sec-head">
+          <h2>C-ABI DLL</h2>
+          <p><code>build.rs</code> generates <code>maxyui.h</code> and <code>maxyui.def</code> into <code>OUT_DIR</code> and builds a 346 KB native library (<code>maxyui.dll</code> / <code>libmaxyui.so</code>) alongside the Rust <code>rlib</code>.</p>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-bar">
+            <span>maxyui.h</span>
+            <button type="button" class="copy-btn" data-copy-target="snippetHeader">Copy</button>
+          </div>
+          <pre><code id="snippetHeader">typedef struct MaxyContext MaxyContext;
+
+const char*  maxyui_version(void);
+const char*  maxyui_backend_name(void);
+MaxyContext* maxyui_context_new(void);
+void         maxyui_context_free(MaxyContext* ctx);
+void         maxyui_context_begin_frame(MaxyContext* ctx, float width, float height, float dt);
+void         maxyui_context_end_frame(MaxyContext* ctx);
+void         maxyui_context_set_glass_enabled(MaxyContext* ctx, bool enabled);
+bool         maxyui_context_glass_enabled(const MaxyContext* ctx);
+uint32_t     maxyui_context_vertex_count(const MaxyContext* ctx);
+float        maxyui_context_fps(const MaxyContext* ctx);</code></pre>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>maxyui v0.1.0 · MIT OR Apache-2.0</span>
+        <div class="footer-links">
+          <a href="https://crates.io/crates/maxyui" target="_blank" rel="noreferrer">crates.io</a>
+          <a href="https://github.com/omrcooking/maxyui" target="_blank" rel="noreferrer">github.com/omrcooking/maxyui</a>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
