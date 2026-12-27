@@ -29,6 +29,9 @@ pub struct AppConfig {
     pub custom_title_bar: bool,
     /// Height in physical pixels for the custom title bar (when enabled).
     pub title_bar_height: f32,
+    /// Outer OS application window corner radius in physical pixels (`0.0` = sharp square corners).
+    /// Supports exact custom values live on Windows (`CreateRoundRectRgn` + `SetWindowRgn`).
+    pub window_corner_radius: f32,
     /// Select `Auto` (DX12 on Windows, Vulkan on Linux), explicit `DirectX12`, or explicit `Vulkan`.
     pub backend: PreferredBackend,
 }
@@ -41,6 +44,7 @@ impl Default for AppConfig {
             height: 820,
             custom_title_bar: true,
             title_bar_height: 38.0,
+            window_corner_radius: 12.0,
             backend: PreferredBackend::Auto,
         }
     }
@@ -69,6 +73,8 @@ where
         smooth_dt: 1.0 / 60.0,
         next_frame_at: Instant::now(),
         frame_interval: Duration::from_micros(16_666),
+        last_applied_radius: -1.0,
+        last_applied_maximized: false,
     };
     event_loop
         .run_app(&mut handler)
@@ -93,6 +99,8 @@ struct RainbowApp<F> {
     smooth_dt: f32,
     next_frame_at: Instant,
     frame_interval: Duration,
+    last_applied_radius: f32,
+    last_applied_maximized: bool,
 }
 
 impl<F: FnMut(&mut Context)> RainbowApp<F> {
@@ -342,6 +350,11 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for RainbowApp<F> {
                     .unwrap_or(60.0);
                 self.frame_interval = Duration::from_secs_f64(1.0 / hz);
                 self.next_frame_at = Instant::now();
+                let init_r = self.config.window_corner_radius.max(0.0);
+                let is_max = window.is_maximized();
+                apply_window_corner_radius(&window, size.width, size.height, if is_max { 0.0 } else { init_r });
+                self.last_applied_radius = init_r;
+                self.last_applied_maximized = is_max;
                 self.backend = Some(backend);
                 self.window = Some(window);
                 self.last_frame = Instant::now();
@@ -368,6 +381,20 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for RainbowApp<F> {
                             eprintln!("[rainbowui] resize error: {err}");
                         }
                     }
+                    let target_r = self
+                        .ctx
+                        .app_window_radius
+                        .unwrap_or(self.config.window_corner_radius)
+                        .max(0.0);
+                    let is_max = window.is_maximized();
+                    apply_window_corner_radius(
+                        &window,
+                        new_size.width,
+                        new_size.height,
+                        if is_max { 0.0 } else { target_r },
+                    );
+                    self.last_applied_radius = target_r;
+                    self.last_applied_maximized = is_max;
                 }
             }
             WindowEvent::CursorMoved { position, .. } => {
@@ -480,6 +507,26 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for RainbowApp<F> {
                     self.draw_custom_title_bar(&window, event_loop, w);
                     self.ctx.end_frame();
 
+                    // Dynamically update native OS app window corner radius only when changed
+                    let target_r = self
+                        .ctx
+                        .app_window_radius
+                        .unwrap_or(self.config.window_corner_radius)
+                        .clamp(0.0, 64.0);
+                    let is_max = window.is_maximized();
+                    if (target_r - self.last_applied_radius).abs() > 0.4
+                        || is_max != self.last_applied_maximized
+                    {
+                        apply_window_corner_radius(
+                            &window,
+                            phys.width,
+                            phys.height,
+                            if is_max { 0.0 } else { target_r },
+                        );
+                        self.last_applied_radius = target_r;
+                        self.last_applied_maximized = is_max;
+                    }
+
                     if let Some(backend) = self.backend.as_mut() {
                         if let Err(err) = backend.render(&mut self.ctx) {
                             eprintln!("[rainbowui] render error: {err}");
@@ -510,3 +557,39 @@ impl<F: FnMut(&mut Context)> ApplicationHandler for RainbowApp<F> {
         event_loop.set_control_flow(ControlFlow::WaitUntil(self.next_frame_at));
     }
 }
+
+/// Applies exact custom corner rounding to the native OS application window.
+/// Uses Win32 `CreateRoundRectRgn` + `SetWindowRgn` on Windows (works on both Win10 & Win11
+/// with any custom pixel radius, automatically square when `radius_px <= 0.5` or maximized).
+#[cfg(target_os = "windows")]
+fn apply_window_corner_radius(window: &Window, width: u32, height: u32, radius_px: f32) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, SetWindowRgn};
+
+    let Ok(handle) = window.window_handle() else {
+        return;
+    };
+    let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+        return;
+    };
+    let hwnd = HWND(win32.hwnd.get() as *mut core::ffi::c_void);
+    // SAFETY: `hwnd` is a valid live window owned by winit for the duration of this call.
+    unsafe {
+        if radius_px <= 0.5 || width == 0 || height == 0 {
+            let _ = SetWindowRgn(hwnd, None, true);
+        } else {
+            let d = (radius_px * 2.0)
+                .round()
+                .clamp(1.0, width.min(height) as f32) as i32;
+            let hrgn = CreateRoundRectRgn(0, 0, width as i32 + 1, height as i32 + 1, d, d);
+            if !hrgn.is_invalid() {
+                // Note: On success `SetWindowRgn` takes ownership of `hrgn` — do NOT delete it.
+                let _ = SetWindowRgn(hwnd, Some(hrgn), true);
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn apply_window_corner_radius(_window: &Window, _width: u32, _height: u32, _radius_px: f32) {}

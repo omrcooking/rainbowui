@@ -56,6 +56,7 @@ struct DemoState {
     win_radius: f32,
     card_radius: f32,
     ctrl_radius: f32,
+    app_radius: f32,
 }
 
 impl Default for DemoState {
@@ -115,6 +116,7 @@ impl Default for DemoState {
             win_radius: 14.0,
             card_radius: 10.0,
             ctrl_radius: 7.0,
+            app_radius: 12.0,
         }
     }
 }
@@ -165,6 +167,7 @@ fn main() {
         height: 820,
         custom_title_bar: true,
         title_bar_height: 38.0,
+        window_corner_radius: 12.0,
         backend,
     };
 
@@ -214,6 +217,7 @@ fn main() {
         theme.rounding_card = state.card_radius;
         theme.rounding_control = state.ctrl_radius;
         ctx.theme = theme;
+        ctx.app_window_radius = Some(state.app_radius);
 
         // Feed live status right into the integrated custom title bar (no duplicate floating bar!)
         let glass_tag = if state.glass_enabled { "Glass ON" } else { "Matte Solid" };
@@ -271,6 +275,7 @@ fn main() {
 
                 widgets::separator(ui);
                 widgets::label_secondary(ui, "Corner Radius");
+                widgets::slider_f32(ui, "App Window Radius", &mut state.app_radius, 0.0, 36.0, " px");
                 widgets::slider_f32(ui, "Window Radius", &mut state.win_radius, 0.0, 32.0, " px");
                 widgets::slider_f32(ui, "Card Radius", &mut state.card_radius, 0.0, 22.0, " px");
                 widgets::slider_f32(ui, "Control Radius", &mut state.ctrl_radius, 0.0, 16.0, " px");

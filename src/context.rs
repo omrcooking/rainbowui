@@ -93,6 +93,9 @@ pub struct Context {
     pub title_bar_height: f32,
     /// Optional status readout shown on the right side of the custom title bar.
     pub title_bar_status: String,
+    /// Optional live override for the outer OS application window corner radius in pixels.
+    /// When `Some(r)`, `rainbowui::run` updates the native window corners dynamically (0 = square).
+    pub app_window_radius: Option<f32>,
     /// Scoped per-widget style/margin/padding/color override stack.
     pub style_stack: StyleStack,
     /// Real-time performance & culling telemetry updated every frame.
@@ -139,6 +142,7 @@ impl Context {
             pointer_captured_by_window: false,
             title_bar_height: 0.0,
             title_bar_status: String::new(),
+            app_window_radius: None,
             style_stack: StyleStack::new(),
             stats: FrameStats::default(),
             frame_start_instant: None,
